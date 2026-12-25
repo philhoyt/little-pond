@@ -1,0 +1,28 @@
+# Little Pond
+
+A cozy pixel art fishing game for phones. No ads or timers.
+
+Play it at [philhoyt.github.io/little-pond](https://philhoyt.github.io/little-pond/).
+
+Tap the water near a shadow to cast. When the bobber goes under, tap again. Rare fish start a catch bar. Relax mode fishes for you, even with the game closed. There are 24 fish across three spots, and the light follows the real time of day. Dress up the angler, and keep up to three cats to pet and feed.
+
+## Layout
+
+- `public/engine.js`: fish, odds, levels, shop and the catch bar. Runs in the page and in Node.
+- `public/index.html`: drawing, sound and menus. All the art is drawn in code.
+- `public/sw.js`: offline play.
+- `scripts/icon.py`: draws the app icon from the game's own art.
+
+No build step. Run locally with `npx serve public`. Test with `node test/engine.test.js`.
+
+## Publishing
+
+Every push to `main` runs the tests and publishes `public/` to GitHub Pages.
+
+To host it yourself: `docker build -t little-pond . && docker run -p 8080:8080 little-pond`. Installing to the home screen and offline play need HTTPS.
+
+## Credits
+
+Sounds are from [freesound.org](https://freesound.org) through [ESC-50](https://github.com/karolpiczak/ESC-50), trimmed and leveled. Nature: Adam_N, Elfman-Rox, urupin and adneonlux (CC0), Julien Nicolas and reinsamba ([CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)). Meows: telesik and dobroide (CC BY 3.0), peridactyloptrix (CC0). Keep the credit in the game menu.
+
+Font: Jersey 20, under the license in `public/font-license.txt`.
