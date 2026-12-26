@@ -45,6 +45,8 @@ nav button:active,.pri:active,.sec:active{transform:translateY(2px);filter:brigh
 .card{width:min(100%,400px);max-height:100%;overflow:auto;background:#eccf9c;color:var(--ink);padding:18px 16px;display:grid;gap:14px;text-align:center;touch-action:pan-y;border:5px solid var(--wood);outline:3px solid var(--ink);box-shadow:inset 0 0 0 3px var(--ink)}
 .card h2{margin:4px 0 -4px;font-size:39px;line-height:1.05;}
 .card p{margin:0}
+#x{position:sticky;top:-10px;z-index:2;justify-self:end;width:44px;height:44px;min-height:0;padding:0 0 4px;margin:-10px -8px -58px 0;font-size:30px;line-height:1}
+.card h2{padding:0 40px}
 .item{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;text-align:left;background:var(--paper);padding:9px 12px 11px;line-height:1.15;font-size:22px;box-shadow:inset 0 -3px 0 var(--shade)}
 .item small{display:block;font-size:18px;}
 .item button{min-width:88px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:21px}
@@ -919,7 +921,7 @@ function hud() {
   const v = E.level(S.xp); $('spot').textContent = E.SPOTS[S.spot].name; $('lvn').textContent = 'Level ' + v.l; $('bar').firstChild.style.width = v.into / v.of * 100 + '%'; $('cn').textContent = S.coins.toLocaleString();
   $('relax').lastChild.textContent = S.relax ? 'Stop' : 'Relax'; $('relax').setAttribute('aria-pressed', S.relax); $('creel').lastChild.textContent = S.creel.length ? S.creel.length + '/' + E.stat(S, 'creel') : 'Creel';
 }
-function card(html, on) { hold = false; $('card').innerHTML = html; for (const id in on) if ($(id)) $(id).onclick = on[id]; $('veil').hidden = false; $('card').scrollTop = 0; }
+function card(html, on) { hold = false; $('card').innerHTML = '<button class="sec" id="x" aria-label="Close">x</button>' + html; $('x').onclick = () => { const b = $('shut'); if (b && !b.disabled) b.click(); else shut(); }; for (const id in on) if ($(id)) $(id).onclick = on[id]; $('veil').hidden = false; $('card').scrollTop = 0; }
 const shut = () => { $('veil').hidden = true; };
 const busy = () => st === 'fight' || st === 'bite';
 function haul() { const m = {}; S.creel.forEach(([id, z]) => { m[id] = m[id] || [0, 0]; m[id][0]++; m[id][1] += E.worth(id, z); }); return Object.entries(m).sort((a, c) => c[1][1] - a[1][1]).map(([id, [n, v]]) => `<div><span>${n} ${E.BY[id].name}</span><span>${v}</span></div>`).join(''); }
@@ -1046,7 +1048,7 @@ for (const [id, f] of [['menuBtn', menu], ['creel', () => creel()], ['shop', sho
 $('relax').onclick = () => { wake(); if (busy()) return; if (st === 'show') st = 'idle'; reel(); S.relax = !S.relax; auto = null; keep(); hud(); if (S.relax) E.room(S) > 0 ? say('Kick back and watch. Fish keep coming, even with the game closed.', 3200) : creel(); else hush(); };
 cv.addEventListener('pointerdown', e => { const r = cv.getBoundingClientRect(); if (l) press((e.clientX - r.left) / l.k, (e.clientY - r.top) / l.k); });
 for (const n of ['pointerup', 'pointercancel', 'blur']) addEventListener(n, () => { hold = false; });
-addEventListener('keydown', e => { if (e.code === 'Space' && !e.repeat && $('veil').hidden && l && e.target.tagName !== 'BUTTON') { e.preventDefault(); press(l.W / 2, lerp(l.sea, l.low, .5)); } }); addEventListener('keyup', () => { hold = false; });
+addEventListener('keydown', e => { if (e.code === 'Space' && !e.repeat && $('veil').hidden && l && e.target.tagName !== 'BUTTON') { e.preventDefault(); press(l.W / 2, lerp(l.sea, l.low, .5)); } }); addEventListener('keyup', () => { hold = false; }); addEventListener('keydown', e => { if (e.code === 'Escape' && !$('veil').hidden) $('x').click(); });
 cv.addEventListener('pointermove', e => { if (!e.buttons || !l || st === 'fight' || st === 'bite' || st === 'show') return; const r = cv.getBoundingClientRect(), t = now(); const i = catAt((e.clientX - r.left) / l.k, (e.clientY - r.top) / l.k); if (i >= 0 && (!hearts.length || t - hearts[hearts.length - 1].t > 260)) petCat(i); });
 cv.addEventListener('contextmenu', e => e.preventDefault());
 // Fish caught while the game was closed or hidden.
