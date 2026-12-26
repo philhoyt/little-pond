@@ -354,7 +354,7 @@ const HUE = {
   d: { sky: ['#4a98de', '#6db9ec', '#9ad7f0', '#c6ecef', '#f0fadc'], leaf: ['#22554d', '#2f7a50', '#4da052', '#8cc951', '#e0ec78'], sea: ['#b9eedb', '#7ad6cd', '#48b7c1', '#2d98b0', '#217a9b', '#195f84'], hill: ['#9cc9d6', '#74aeb6'], edge: ['#d2ebe6', '#a2cfc4'], cloud: ['#ffffff', '#e6f6fa', '#b4d8ec'], sun: ['#fffbe0', '#fff2a8'], glit: ['#ffffff', '#d8fbf0'], wave: ['#8fe0d6', '#1c6f92'], shade: '#155677' },
   g: { sky: ['#5466a8', '#7d78b4', '#b288b0', '#e79a94', '#f9b983', '#ffd98f'], leaf: ['#1f3a46', '#2b5a50', '#46804f', '#86a94f', '#e6cf62'], sea: ['#8cc0b6', '#4fa0a6', '#337f92', '#286a85', '#235a78', '#1f4d69'], hill: ['#a183b0', '#7d6f9c'], edge: ['#cfa3b8', '#a98aa8'], cloud: ['#ffe9cf', '#ffd0b0', '#d79aae'], sun: ['#fff6cf', '#ffe9a8'], glit: ['#fff3c4', '#ffcf87'], wave: ['#6fb8b6', '#1a4863'], shade: '#0d2c45' },
   n: { sky: ['#0f1638', '#17224f', '#24366e', '#37528c', '#5672a3'], leaf: ['#0e1c38', '#15304a', '#1f4858', '#2f6a66', '#66a287'], sea: ['#6289b3', '#38639a', '#28528a', '#204579', '#1b3a6a', '#17315b'], hill: ['#2c3f72', '#20305c'], edge: ['#4a5f92', '#33477a'], cloud: ['#5b6fa3', '#45588d', '#2f4176'], sun: ['#fffbe2', '#dfe6d8'], glit: ['#f4f7e0', '#a9c3dc'], wave: ['#5e88b8', '#0f2249'], shade: '#0a1638' } };
-let l = null, skyC = null, landC = null, bgKey = '';
+let l = null, skyC = null, landC = null, reedC = null, bgKey = '';
 function measure() {
   const r = cv.getBoundingClientRect(), nd = Math.min(window.devicePixelRatio || 1, 3); if (!r.width || !r.height) return null;
   const cw = Math.round(r.width * nd), ch = Math.round(r.height * nd); if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; } dpr = nd;
@@ -427,15 +427,16 @@ function scenery() {
   for (let b = D - 3; b < H; b++) { const k = (b - D) / 45, a0 = Math.round(mid - 42 - k * 17), a1 = Math.round(mid + 42 + k * 17); for (let q = 0; q < 9; q++) land.set(a1 + q, b, P.shade); if (b < D) continue; const row = (b - D) % 8; for (let a = a0; a < a1; a++) land.set(a, b, row === 7 ? gap : row === 0 ? lit : ramp(a, b, .75 - (a - a0) / (a1 - a0) * .6, wood)); }
   for (let i = 0; i < 60; i++) { const b = D + Math.floor(Q() * 45), a = mid - 36 + Q() * 70; if ((b - D) % 8 < 6 && (b - D) % 8) for (let q = 0; q < 2 + Q() * 6; q++) land.set(a + q, b, Q() < .5 ? wood[0] : tint('#dba06a')); }
   for (const a of [mid - 42, mid + 39]) for (let y = 0; y < 25; y++) for (let x = -3; x < 5; x++) land.set(a + x, D - 12 + y, x === -3 || x === 4 || y === 0 ? tint('#3f2733') : y < 3 ? tint('#f3cd92') : x < 0 ? tint('#e0a56c') : x > 2 ? tint('#8c5440') : tint('#b57550'));
-  // Reeds
+  // Reeds stand in front of the water, so they get their own layer, drawn over the fish.
+  const reed = sheet(W, H);
   const HEAD = ['#4a2a2c', '#744030', '#a5673f', '#d99a5c'].map(tint), blades = []; for (let i = 0; i < (spot === 4 ? 0 : 34); i++) { const m = i % 2; blades.push({ m, a: m ? W - 1 - Q() * Q() * 27 : Q() * Q() * 25, h: 26 + Q() * 44, b: H - 34 + Q() * 26, z: (m ? -1 : 1) * (3 + Q() * 12), w: 1.4 + Q() * 1.4, cat: i % 5 < 2 }); }
   for (const { m, a, h, b, z, w, cat } of blades.sort((q, k) => q.b - k.b)) {
     const n = Math.round(h), near = (b - H + 34) / 26, lean = cat ? z * .4 : z, at = k => a + lean * k * k * (cat ? 1 : 1 + k * .5), L = P.leaf;
-    for (let q = 0; q < n; q++) { const k = q / n, wide = cat ? 1 : Math.max(1, Math.round((w + .9) * (k < .7 ? 1 : (1 - k) / .3))), x0 = Math.round(at(k)); for (let x = 0; x < wide; x++) { const X = x0 + x, Y = Math.round(b - q); if (q < 7 && dith(X, Y) > (q + 1) / 7) continue; land.set(X, Y, ramp(X, Y, .1 + near * .22 + k * .42 + (dir(a) > 0 ? x : wide - 1 - x) * .14, L)); } }
+    for (let q = 0; q < n; q++) { const k = q / n, wide = cat ? 1 : Math.max(1, Math.round((w + .9) * (k < .7 ? 1 : (1 - k) / .3))), x0 = Math.round(at(k)); for (let x = 0; x < wide; x++) { const X = x0 + x, Y = Math.round(b - q); if (q < 7 && dith(X, Y) > (q + 1) / 7) continue; reed.set(X, Y, ramp(X, Y, .1 + near * .22 + k * .42 + (dir(a) > 0 ? x : wide - 1 - x) * .14, L)); } }
     // The heads: rounded, fuzzy and lit from the sun side, with a thin tip.
-    if (cat) { const X = Math.round(at(1)), Y = Math.round(b - n), t = 9 + Math.round(near * 2); for (let y = 0; y < t; y++) { const q = y === 0 || y === t - 1 ? 1 : 2; for (let x = -q; x < q; x++) land.set(X + x, Y - t + y, ramp(X + x, Y - t + y, .12 + side(x + 2, 4, a) * .62 + (1 - y / t) * .22, HEAD)); } for (let y = 1; y < 5; y++) land.set(X - (y > 2 && z < 0 ? 1 : 0), Y - t - y, ramp(X, Y - y, .55, L)); }
+    if (cat) { const X = Math.round(at(1)), Y = Math.round(b - n), t = 9 + Math.round(near * 2); for (let y = 0; y < t; y++) { const q = y === 0 || y === t - 1 ? 1 : 2; for (let x = -q; x < q; x++) reed.set(X + x, Y - t + y, ramp(X + x, Y - t + y, .12 + side(x + 2, 4, a) * .62 + (1 - y / t) * .22, HEAD)); } for (let y = 1; y < 5; y++) reed.set(X - (y > 2 && z < 0 ? 1 : 0), Y - t - y, ramp(X, Y - y, .55, L)); }
   }
-  skyC = sky.done(); landC = land.done();
+  skyC = sky.done(); landC = land.done(); reedC = reed.done();
 }
 // The fishing boat moored at Gull Harbor
 function boat() {
@@ -886,6 +887,7 @@ function draw(t) {
   for (let i = 0; i < 34; i++) { const k = i * 61.8 % 100 / 100, b = sea + 4 + k * (dock - sea - 6), s = calm ? i % 2 ? 1 : 0 : Math.sin(t / 800 + i * 1.9); if (s < .1) continue; dot(((i * 137.5 % 100) / 100 * W + (calm ? 0 : t / 1500 * (1 + k))) % (W + 12) - 10, b, P.wave[i % 3 ? 0 : 1], Math.round((2 + k * 8) * Math.min(1, s + .3))); }
   shoal.forEach(f => shadow(f, t));
   rings = rings.filter(r => t - r.t < 900); for (const r of rings) { const k = Math.max(0, t - r.t) / 900; for (const q of [1, .55]) { const w = r.r * k * q * .55; if (w > 1.5 && k < .85) oval(r.x, r.y + 1, w, w * .4, k < .5 ? P.glit[0] : P.wave[0], k > .3); } }
+  p.drawImage(reedC, 0, 0);
   // Now and then a fish jumps. Tap it in the air to catch it.
   if (!calm && !leap && t > leapNext && st !== 'show' && st !== 'fight') { leap = { t, x: W * (.2 + R() * .6), y: lerp(sea + 26, low - 14, R()), c: E.roll(S.spot, phase(), 1, R, true, E.stat(S, 'hook')), d: R() < .5 ? -1 : 1 }; ring(leap.x - leap.d * 14, leap.y, 22); }
   if (leap) { const k = (t - leap.t) / LEAP, q = leapAt(t); if (k >= 1) { ring(leap.x + leap.d * 14, leap.y, 26); play('drop', .12); leap = null; leapNext = t + 9000 + R() * 12000; } else { const c = pic(leap.c.id, 21); p.save(); p.beginPath(); p.rect(0, 0, W, Math.round(leap.y + 2)); p.clip(); p.translate(Math.round(q[0]), Math.round(q[1])); p.scale(-leap.d, 1); p.rotate(lerp(.8, -.8, k)); p.drawImage(c, -Math.round(c.width / 2), -Math.round(c.height / 2)); p.restore(); for (let i = 0; i < 4; i++) if (k < .4) dot(leap.x - leap.d * 14 + (i - 1.5) * 4 * (1 + k * 2), leap.y - Math.sin(k * 2.5 * Math.PI) * (5 + i % 2 * 4), P.glit[0]); if (Math.floor(t / 90) % 3 === 0) spark(q[0] + 9, q[1] - 7, 1, '#ffffff'); } }
