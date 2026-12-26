@@ -4,11 +4,13 @@ A cozy pixel art fishing game for phones. No ads or timers.
 
 Play it at [philhoyt.github.io/little-pond](https://philhoyt.github.io/little-pond/).
 
-Tap the water near a shadow to cast. When the bobber goes under, tap again. Rare fish start a catch bar. Relax mode fishes for you, even with the game closed. There are 24 fish across three spots, and the light follows the real time of day. Dress up the angler, and keep up to three cats to pet and feed.
+Tap the water near a shadow to cast. When the bobber goes under, tap again. Rare fish start a catch bar. Relax mode fishes for you, even with the game closed. The light follows the real time of day. Dress up the angler, and keep up to three cats to pet and feed.
+
+There are 48 fish across six places. Bigger fish earn up to three stars each, and golden fish show up as golden shadows. Three requests come every day, badges track the long goals and unlock prize hats, and three shy visitors may move in for good.
 
 ## Layout
 
-- `public/engine.js`: fish, odds, levels, shop and the catch bar. Runs in the page and in Node.
+- `public/engine.js`: fish, odds, levels, shop, goals and the catch bar. Runs in the page and in Node.
 - `public/index.html`: drawing, sound and menus. All the art is drawn in code.
 - `public/sw.js`: offline play.
 - `scripts/icon.py`: draws the app icon from the game's own art.

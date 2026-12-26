@@ -33,9 +33,10 @@ h1{font-size:27px;line-height:1.05;margin:0;text-shadow:2px 2px 0 var(--ink)}
 #stage{flex:1;min-height:0;position:relative}
 canvas{display:block;image-rendering:pixelated}
 #cv{position:absolute;inset:0;width:100%;height:100%}
-nav{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding:12px 12px 16px;background:var(--wood);box-shadow:inset 0 4px 0 var(--woodL)}
+nav{display:grid;grid-template-columns:repeat(5,1fr);gap:9px;padding:12px 9px 16px;background:var(--wood);box-shadow:inset 0 4px 0 var(--woodL)}
 nav button,.pri,.sec{background:var(--paper);color:var(--ink);padding:3px 4px 7px;line-height:1.1;box-shadow:inset 0 -5px 0 var(--shade),inset 0 3px 0 #fff,0 -3px 0 var(--ink),0 3px 0 var(--ink),-3px 0 0 var(--ink),3px 0 0 var(--ink)}
-nav button{display:flex;flex-direction:column;align-items:center;gap:1px;font-size:19px}
+nav button{display:flex;flex-direction:column;align-items:center;gap:1px;font-size:18px;position:relative}
+nav button.new::after{content:"";position:absolute;top:-7px;right:-5px;width:12px;height:12px;background:#ffce4a;box-shadow:0 0 0 3px var(--ink)}
 nav canvas{width:28px;height:26px}
 nav button:active,.pri:active,.sec:active{transform:translateY(2px);filter:brightness(.93)}
 .pri,nav [aria-pressed=true]{background:var(--red);color:#fff;box-shadow:inset 0 -5px 0 #a42d33,inset 0 3px 0 #ff8a66,0 -3px 0 var(--ink),0 3px 0 var(--ink),-3px 0 0 var(--ink),3px 0 0 var(--ink)}
@@ -61,6 +62,17 @@ h3{margin:4px 0 -4px;font-size:23px;text-align:left}
 #tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}#tabs button{display:grid;justify-items:center;align-content:center;font-size:19px;min-height:104px;overflow:hidden}#tabs canvas{width:72px;height:72px}#tabs b{font-size:46px;font-weight:400;line-height:1}
 #coats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}#coats button{background:var(--paper);padding:4px 0;display:grid;place-items:center;box-shadow:inset 0 -3px 0 var(--shade)}#coats canvas{width:72px;height:72px;max-width:100%}
 .name{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;font-size:23px}.name input{font:inherit;color:var(--ink);background:var(--paper);border:3px solid var(--ink);border-radius:0;padding:7px 10px;user-select:text;-webkit-user-select:text}
+.meter{display:block;height:8px;background:#d9c39a;margin-top:6px}.meter i{display:block;height:100%;background:#5fae3c;box-shadow:inset 0 2px 0 #9be04e}
+.item.done{background:#e0efc0}.item>span{font-size:21px;text-align:right;white-space:nowrap}
+.st{display:inline-block;width:14px;height:14px;background:var(--star) center/contain no-repeat;image-rendering:pixelated;margin:1px 1px 0}.st.off{filter:grayscale(1);opacity:.28}
+.au{display:inline-block;background:#ffce4a;padding:0 5px 1px;margin-top:2px;box-shadow:inset 0 -2px 0 #e09a2c}
+#book small{display:block;font-size:14px;opacity:.8}
+.list{display:grid;gap:8px}
+textarea{font:15px/1.2 monospace;width:100%;height:92px;border:3px solid var(--ink);border-radius:0;background:var(--paper);color:var(--ink);padding:6px;user-select:text;-webkit-user-select:text;resize:none}
+#map{position:relative;margin:auto;outline:3px solid var(--ink)}#map canvas{width:100%}
+.pin{position:absolute;transform:translate(-50%,0);min-height:0;padding:2px 7px 5px;font-size:17px;line-height:1.05;white-space:nowrap}.pin small{display:block;font-size:14px}
+.pin.shut{background:#cfc6b8;color:#5a4a50;box-shadow:inset 0 -4px 0 #a89c8c,0 -3px 0 var(--ink),0 3px 0 var(--ink),-3px 0 0 var(--ink),3px 0 0 var(--ink)}
+#spot{cursor:pointer}
 .by{font-size:16px}.by a{color:inherit}
 </style>
 </head>
@@ -68,7 +80,7 @@ h3{margin:4px 0 -4px;font-size:23px;text-align:left}
 <div id="app">
   <header><div><h1 id="spot">Little Pond</h1><div id="lv"><span id="lvn">Level 1</span><span id="bar"><i></i></span></div></div><div id="coins"><span class="coin"></span><span id="cn">0</span></div><button id="menuBtn">Menu</button></header>
   <div id="stage"><canvas id="cv" role="img" aria-label="A pond with fish shadows, a dock, an angler and their cats"></canvas><div id="say" role="status" hidden></div></div>
-  <nav><button id="relax" aria-pressed="false"><span>Relax</span></button><button id="creel"><span>Creel</span></button><button id="shop"><span>Shop</span></button><button id="bookBtn"><span>Book</span></button></nav>
+  <nav><button id="relax" aria-pressed="false"><span>Relax</span></button><button id="creel"><span>Creel</span></button><button id="shop"><span>Shop</span></button><button id="bookBtn"><span>Book</span></button><button id="goalsBtn"><span>Goals</span></button></nav>
 </div>
 <div class="veil" id="veil" hidden><div class="card" id="card" role="dialog" aria-modal="true"></div></div>
 <script src="engine.js"></script>
@@ -81,8 +93,10 @@ const now = () => performance.now(), lerp = (a, b, q) => a + (b - a) * q, clamp 
 const KEY = 'little-pond-1';
 let S = E.fresh();
 try { const o = JSON.parse(localStorage.getItem(KEY) || '{}'); S = Object.assign(S, o, { up: Object.assign(S.up, o.up) }); } catch (e) {}
+E.mend(S);
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
 const NAMES = ['Biscuit', 'Clover', 'Pickle', 'Maple', 'Otis', 'Juniper', 'Beans', 'Fig'], MAXCATS = 3;
-const keep = () => { S.seen = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+let keep = () => { S.seen = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 const still = matchMedia('(prefers-reduced-motion:reduce)'); let calm = false;
 const setCalm = () => { calm = S.motion === null ? still.matches : !S.motion; };
 setCalm(); still.addEventListener('change', setCalm);
@@ -224,6 +238,27 @@ kcccckkkkccCCk
 .kCccccccCCCk.
 ..kCCCCCCCCk..
 ....kkkkkk....`,
+  star: `
+...c...
+..chc..
+ccchccc
+.cchcC.
+.ccccC.
+.cC.CC.
+.C...C.`,
+  i_goals: `
+....kkkkkk....
+...kccccccCk..
+..kcchccccCCk.
+..kchccccccCk.
+..kccccccccCk.
+..kccccccCCCk.
+...kcccCCCCk..
+....kkkkkkk...
+...krRkkrRk...
+...krRk.krRk..
+...krk...krk..
+...kk.....kk..`,
   i_book: `
 .kkkkkkkkkkkk.
 kbbbbbbbbbbbBk
@@ -253,29 +288,45 @@ const LOOK = {
   whitefish: ['#5f7f8c', '#cfdde0', '#ffffff', 17, '', '', '#9db3ba', ''], smelt: ['#4f8a8f', '#c5e3e0', '#ffffff', 11, 'line', '#e6a9d0', '#a9cfcf', ''],
   burbot: ['#54462c', '#8c7846', '#e6d7a8', 13, 'spots', '#3e331e', '#6c5a36', 'chin'], laker: ['#3c5550', '#748c80', '#f2ead2', 17, 'spots', '#dfe6cf', '#d98246', ''],
   steelhead: ['#3e6484', '#c6d3dc', '#ffffff', 17, 'trout', '#e88a9c', '#7f9bb0', ''], channel: ['#4d5a66', '#8f9ba3', '#f4f1e6', 16, 'spots', '#343e48', '#5b6872', 'whisk'],
-  sturgeon: ['#4f4a40', '#8a8171', '#efe6d2', 13, 'scute', '#d9cfb8', '#6a6253', 'snout whisk'], ghost: ['#b9cdd6', '#e6f1f4', '#ffffff', 13, 'scute', '#8fb3c4', '#a9c5d2', 'snout whisk glow'] };
+  sturgeon: ['#4f4a40', '#8a8171', '#efe6d2', 13, 'scute', '#d9cfb8', '#6a6253', 'snout whisk'], ghost: ['#b9cdd6', '#e6f1f4', '#ffffff', 13, 'scute', '#8fb3c4', '#a9c5d2', 'snout whisk glow'],
+  chub: ['#5a5a3a', '#a8a070', '#f0ead0', 17, 'line', '#3e3e28', '#8a8458', ''], dace: ['#5a5030', '#d9c26a', '#f0503a', 15, 'line', '#2e2a1c', '#f0a03c', ''],
+  sucker: ['#5c5a48', '#b3ab8c', '#f6f0dc', 16, 'scale', '#8a846a', '#c08a5a', 'chin'], brookie: ['#3f5a3c', '#7a8c4a', '#f0823a', 18, 'spots', '#f6e68a', '#e8632e', ''],
+  brown: ['#6a5028', '#c49a4a', '#f6e6b0', 18, 'spots', '#7a2f22', '#b8843a', 'jaw'], eel: ['#3e3a2c', '#6e6848', '#d9d2a6', 6, '', '', '#4e4a36', 'long'],
+  salmon: ['#3f5f78', '#b9c4cc', '#ffffff', 19, 'dots', '#2a3c4c', '#7f95a6', 'jaw'], paddle: ['#5a6470', '#98a2ac', '#e8ecf0', 15, '', '', '#6c7682', 'snout bill paddle'],
+  mackerel: ['#1f6a7a', '#9fd0d0', '#ffffff', 15, 'tiger', '#123c4c', '#5fa0a8', ''], herring: ['#3f6f9a', '#cfe0ea', '#ffffff', 16, '', '', '#9fb8c8', ''],
+  flounder: ['#6a5638', '#a88c5c', '#d9c49a', 34, 'spots', '#4a3a24', '#8c744a', ''], seabass: ['#22262e', '#4a525e', '#aab4bc', 24, 'scale', '#6a7480', '#39404a', ''],
+  bluefish: ['#3a6a8c', '#8fb4c4', '#f0f6f6', 18, '', '', '#5a8aa4', 'jaw'], striper: ['#4a5a50', '#c8d2c8', '#ffffff', 19, 'stripes', '#2c3832', '#8a9a90', ''],
+  tuna: ['#1c3a6a', '#7f9cc0', '#f2f2f0', 22, '', '', '#f2c230', ''], sword: ['#2c3a66', '#6f84b4', '#e6ecf4', 15, '', '', '#3a4a7c', 'snout bill sail'],
+  cisco: ['#4f7a7a', '#c9dcd8', '#ffffff', 16, '', '', '#a8c0bc', ''], stickle: ['#4a5a3a', '#a8b07a', '#e8e6c0', 15, 'bars', '#34402a', '#8a9060', ''],
+  grayling: ['#4a4a6a', '#9a9ab8', '#e6e6f0', 17, 'dots', '#2c2c44', '#9a5ab8', 'sail'], char: ['#3a5a4a', '#7a9a6a', '#f0603a', 18, 'spots', '#f6d6c0', '#e8502c', ''],
+  dolly: ['#4a5a5a', '#8aa0a0', '#f2e6dc', 17, 'spots', '#f08a9a', '#a8b4b0', ''], inconnu: ['#5a6a60', '#c9d4cc', '#ffffff', 15, '', '', '#9aaaa0', 'jaw'],
+  taimen: ['#5a4a3a', '#a8907a', '#e8d6c4', 14, 'dots', '#3a2c22', '#c8402c', 'snout'], aurora: ['#2fa082', '#a8f0d0', '#ffffff', 18, 'line', '#c070e8', '#8fe8c0', 'glow'] };
+// Golden fish keep their markings and trade their colors for gold.
+const GOLD = ['#b8741c', '#f6c343', '#fff3b0', '#9a5a14', '#ffd75e'];
 
 const along = (t, q) => { for (let i = 1; i < q.length; i++) if (t <= q[i][0]) { const [a, b] = q[i - 1], [c, d] = q[i], k = (t - a) / (c - a); return b + (d - b) * k * k * (3 - 2 * k) * .5 + (d - b) * k * .5; } return q[q.length - 1][1]; };
 const TOP = [[0, .1], [.08, .5], [.22, .86], [.4, 1], [.62, .84], [.82, .46], [1, .26]], LOW = [[0, .06], [.08, .44], [.24, .84], [.42, .96], [.62, .76], [.82, .4], [1, .26]], NOSE = [[0, .06], [.1, .2], [.2, .52], [.34, .86], [.52, 1], [.72, .88], [.88, .52], [1, .32]];
 const pics = new Map();
-function pic(id, L, flat) {
-  L = Math.round(L); const key = id + L + (flat || ''); if (pics.has(key)) return pics.get(key);
-  const [back, side, belly, hh, pat, pc, fin, ex] = LOOK[id], has = q => ex.includes(q), snout = has('snout'), h = Math.max(3, hh * L / 100 * 1.04), W = L + 4, H = Math.ceil(h * 2 + L * .34), cy = Math.round(H * .52), s = sheet(W, H), B = L * .77;
+function pic(id, L, flat, gold) {
+  L = Math.round(L); const key = id + L + (flat || '') + (gold ? 'G' : ''); if (pics.has(key)) return pics.get(key);
+  const K = LOOK[id], [back, side, belly] = gold ? GOLD : K, hh = K[3], pat = K[4], pc = gold ? GOLD[3] : K[5], fin = gold ? GOLD[4] : K[6], ex = K[7], has = q => ex.includes(q), snout = has('snout'), h = Math.max(has('long') ? 2 : 3, hh * L / 100 * 1.04), bl = has('bill') ? Math.round(L * .27) : 0, ox = 2 + bl, W = L + 4 + bl, H = Math.ceil(h * 2 + L * .34), cy = Math.round(H * .52), s = sheet(W, H), B = L * .77;
   const T = t => h * along(t, snout ? NOSE : TOP), D = t => h * along(t, snout ? NOSE : LOW), ink = mix(back, '#2a1630', .72), finD = mix(fin, '#2a1630', .32), big = L >= 40;
   const body = [mix(back, '#2a1630', .22), back, mix(back, side, .55), side, mix(side, '#ffffff', .22), mix(side, belly, .6), belly];
   // Tail
   const th = Math.max(4, L * (has('fan') ? .24 : .165));
-  for (let i = 0; i < L * .25; i++) { const t = i / (L * .25), o = lerp(h * .24, th, Math.pow(t, .8)), n = t > .5 ? (t - .5) * th * 1.25 : -1; for (let y = -Math.round(o); y <= Math.round(o); y++) if (Math.abs(y) > n) s.set(2 + B - 1 + i, cy + y, Math.abs(y) % 3 === 2 || t < .15 ? finD : fin); }
+  for (let i = 0; i < L * .25; i++) { const t = i / (L * .25), o = lerp(h * .24, th, Math.pow(t, .8)), n = t > .5 ? (t - .5) * th * 1.25 : -1; for (let y = -Math.round(o); y <= Math.round(o); y++) if (Math.abs(y) > n) s.set(ox + B - 1 + i, cy + y, Math.abs(y) % 3 === 2 || t < .15 ? finD : fin); }
   // Fins above and below
-  const spike = (a, b, up, z) => { for (let x = Math.round(a * B); x <= b * B; x++) { const t = (x / B - a) / (b - a), e = up ? T(x / B) : D(x / B), q = z * (t < .28 ? t / .28 : 1 - (t - .28) * .62); for (let y = 0; y <= q; y++) s.set(2 + x + y * .35, cy + (up ? -1 : 1) * (e + y - 1), x % 3 ? fin : finD); } };
-  spike(snout ? .64 : .28, snout ? .86 : .72, true, L * (snout ? .1 : .105)); spike(snout ? .68 : .6, snout ? .86 : .8, false, L * .085); spike(.34, .48, false, L * .075);
+  const spike = (a, b, up, z) => { for (let x = Math.round(a * B); x <= b * B; x++) { const t = (x / B - a) / (b - a), e = up ? T(x / B) : D(x / B), q = z * (t < .28 ? t / .28 : 1 - (t - .28) * .62); for (let y = 0; y <= q; y++) s.set(ox + x + y * .35, cy + (up ? -1 : 1) * (e + y - 1), x % 3 ? fin : finD); } };
+  if (has('sail')) spike(.2, .74, true, L * .2); else spike(snout ? .64 : .28, snout ? .86 : .72, true, L * (snout ? .1 : .105)); spike(snout ? .68 : .6, snout ? .86 : .8, false, L * .085); spike(.34, .48, false, L * .075);
   // Body
   for (let x = 0; x <= B; x++) { const t = x / B, a = T(t), b = D(t); for (let y = -Math.round(a); y <= Math.round(b); y++) {
-    const v = (y + a) / (a + b), X = 2 + x, Y = cy + y; let k = big ? ramp(X, Y, v, body) : body[clamp(Math.floor(v * 7), 0, 6)];
+    const v = (y + a) / (a + b), X = ox + x, Y = cy + y; let k = big ? ramp(X, Y, v, body) : body[clamp(Math.floor(v * 7), 0, 6)];
     const u = x / L * 100, w = y / h * hh, dark = q => { k = mix(k, pc, q); };
     if (u > 20) {
       if (pat === 'bars' && v < .74 && (u + Math.sin(w * .25) * 1.5) % 10 < 4.4) dark(.62);
       if (pat === 'line' && Math.abs(w + 1) < 2.4) dark(.75);
+      if (pat === 'stripes' && v > .1 && v < .72 && Math.floor((w + 40) * .55) % 2 === 0) dark(.6);
+      if (pat === 'tiger' && v < .46 && (u + w * .7 + 40) % 7 < 3) dark(.75);
       if ((pat === 'spots' || pat === 'dots') && v > .06 && v < .74) { const c = 100 / L * (big ? 4 : 3), r = Math.floor(w / c), q = Math.floor(u / c + (r & 1) * .5); if ((q * 7 + r * 13 & 3) < 2 && (u / c + (r & 1) * .5 - q) < .52 && w / c - r < .52) dark(.85); }
       if (pat === 'trout') { if (Math.abs(w - 1) < 2.8) dark(.72); else if (v < .46 && (Math.floor(x / 2) * 5 + Math.floor((y + 60) / 2) * 3) % 7 === 0) k = mix(k, '#1c1626', .75); }
       if (pat === 'scale' && v > .1 && v < .85 && (x + (Math.floor((y + 60) / 3) & 1) * 2) % 4 === 0 && (y + 60) % 3) dark(.6);
@@ -284,13 +335,14 @@ function pic(id, L, flat) {
     if (pat === 'patch') for (const [e, f, r, q] of [[26, -11, 11, 8], [47, -8, 11, 8], [65, -2, 7, 5], [9, -5, 5, 5]]) if (((u - e) / r) ** 2 + ((w - f) / q) ** 2 < 1) k = v > .3 ? pc : mix(pc, '#2a1630', .16);
     s.set(X, Y, k); } }
   // Gill, side fin, mouth, eye
-  const g0 = B * (snout ? .3 : .27); for (let y = -h * .5; y < h * .55; y++) s.set(2 + g0 + Math.cos(y / h * 2.4) * L * .035, cy + y, mix(side, '#2a1630', .5));
-  const pf = L * .15; for (let x = 0; x < pf; x++) for (let y = 0; y < pf * .62 * (1 - x / pf * .3); y++) if (y < x * .9 + 1) s.set(2 + B * .37 + x, cy + h * .22 + y, y < 1 || x > pf - 1.6 ? ink : x % 3 ? fin : finD);
-  const my = cy + h * (snout ? .02 : .16); for (let x = 0; x < L * (has('jaw') ? .11 : .065); x++) s.set(2 + x, my + (snout ? 0 : x * .3), ink);
-  const e = Math.max(1, Math.round(L / 24)), xx = Math.round(2 + B * (snout ? .19 : .135)), ey = Math.round(cy - h * (snout ? .22 : .3)), ec = has('red') ? '#ff6a4a' : has('moon') ? '#c9f2ff' : '#fff6e6';
+  const g0 = B * (snout ? .3 : .27); for (let y = -h * .5; y < h * .55; y++) s.set(ox + g0 + Math.cos(y / h * 2.4) * L * .035, cy + y, mix(side, '#2a1630', .5));
+  const pf = L * .15; for (let x = 0; x < pf; x++) for (let y = 0; y < pf * .62 * (1 - x / pf * .3); y++) if (y < x * .9 + 1) s.set(ox + B * .37 + x, cy + h * .22 + y, y < 1 || x > pf - 1.6 ? ink : x % 3 ? fin : finD);
+  const my = cy + h * (snout ? .02 : .16); for (let x = 0; x < L * (has('jaw') ? .11 : .065); x++) s.set(ox + x, my + (snout ? 0 : x * .3), ink);
+  const e = Math.max(1, Math.round(L / 24)), xx = Math.round(ox + B * (snout ? .19 : .135)), ey = Math.round(cy - h * (snout ? .22 : .3)), ec = has('red') ? '#ff6a4a' : has('moon') ? '#c9f2ff' : '#fff6e6';
   for (let y = -e; y <= e; y++) for (let x = -e; x <= e; x++) if (x * x + y * y <= e * e + (e > 1 ? 1 : 0)) s.set(xx + x, ey + y, x * x + y * y > (e - 1) * (e - 1) + .5 ? ec : '#17101f'); if (e > 1) s.set(xx, ey - 1, '#ffffff');
-  if (has('ear')) for (let y = 0; y < Math.max(2, L / 16); y++) for (let x = 0; x < Math.max(2, L / 20); x++) s.set(2 + g0 + x + 1, cy - L / 40 + y, x < L / 40 ? '#1c2b4a' : '#ff5a30');
-  if (has('whisk') || has('chin')) for (const [a, q] of has('chin') ? [[.07, 0]] : [[.04, 0], [.1, 1]]) for (let i = 0; i < L * .085; i++) s.set(2 + B * a + Math.sin(i / 2) + q, cy + D(a) + i, ink);
+  if (has('ear')) for (let y = 0; y < Math.max(2, L / 16); y++) for (let x = 0; x < Math.max(2, L / 20); x++) s.set(ox + g0 + x + 1, cy - L / 40 + y, x < L / 40 ? '#1c2b4a' : '#ff5a30');
+  if (has('whisk') || has('chin')) for (const [a, q] of has('chin') ? [[.07, 0]] : [[.04, 0], [.1, 1]]) for (let i = 0; i < L * .085; i++) s.set(ox + B * a + Math.sin(i / 2) + q, cy + D(a) + i, ink);
+  if (bl) for (let x = 0; x <= bl; x++) { const wide = has('paddle') ? (x < 2 ? 0 : 1) : x > bl * .6 && L > 30 ? 1 : 0; for (let y = -wide; y <= (has('paddle') ? wide : 0); y++) s.set(2 + x, cy + h * .02 + y, mix(side, back, y < 0 ? .6 : .2)); }
   // Outline every edge, then flatten for the silhouettes in the book.
   const o = sheet(W, H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const v = s.at(x, y); if (v) o.set(x, y, flat || null), flat || (o.d[y * W + x] = v); else if (s.at(x - 1, y) || s.at(x + 1, y) || s.at(x, y - 1) || s.at(x, y + 1)) o.set(x, y, flat || ink); }
   const c = o.done(); pics.set(key, c); return c;
@@ -311,15 +363,19 @@ function measure() {
 }
 function scenery() {
   const ph = phase(), key = [l.W, l.H, ph, S.spot].join(); if (key === bgKey) return; bgKey = key;
-  const P = HUE[ph], { W, H, sea, mid } = l, spot = S.spot, sky = sheet(W, H), land = sheet(W, H); let sd = 11 + spot * 7; const Q = () => { sd = sd * 16807 % 2147483647; return sd / 2147483647; };
+  const P = HUE[ph], { W, H, sea, mid } = l, spot = S.spot, sky = sheet(W, H), land = sheet(W, H), dye = [0, 0, 0, ['#4f9a5c', .2], ['#2458b0', .34], ['#46609c', .3]][spot], SEA = dye ? P.sea.map(c => mix(c, dye[0], dye[1])) : P.sea; let sd = 11 + spot * 7; const Q = () => { sd = sd * 16807 % 2147483647; return sd / 2147483647; };
   const sx = ph === 'g' ? mid - 28 : spot === 2 ? mid + 6 : mid + 40, sy = ph === 'g' ? sea - 22 : Math.round(sea * .3), dir = a => a > sx ? -1 : 1;
   for (let b = 0; b < sea; b++) for (let a = 0; a < W; a++) sky.set(a, b, ramp(a, b, b / sea, P.sky));
   if (ph === 'n') for (let i = 0; i < 46; i++) { const a = Q() * W, b = Q() * sea * .8; sky.set(a, b, i % 4 ? '#8fa6d6' : '#f3f6ff'); if (i % 11 === 0) for (const [q, w] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) sky.set(a + q, b + w, '#6f88bf'); }
   const sr = ph === 'n' ? 7 : 6.6; for (let b = -10; b <= 10; b++) for (let a = -10; a <= 10; a++) { const d = Math.hypot(a, b); if (d < sr) sky.set(sx + a, sy + b, ph === 'n' && ((a + 2) ** 2 + (b + 2) ** 2 < 4 || (a - 3) ** 2 + (b - 2) ** 2 < 2.4) ? P.sun[1] : P.sun[0]); else if (d < 9.6 && dith(a + 20, b + 20) < .5) sky.set(sx + a, sy + b, P.sun[1]); }
   const hill = (i, f) => { for (let a = 0; a < W; a++) { const t = Math.round(sea - f(a)); for (let b = t; b < sea; b++) land.set(a, b, b === t ? P.edge[i] : P.hill[i]); } };
-  if (spot === 2) { // Snowy peaks
-    const peaks = [[mid - 62, 34, 1.05], [mid - 22, 47, 1.15], [mid + 14, 30, 1], [mid + 56, 42, 1.1]]; for (let a = 0; a < W; a++) { const t = Math.max(8, ...peaks.map(([c, h, m]) => h - Math.abs(a - c) * m + Math.sin(a * 1.7) * .8)), own = peaks.reduce((m, q) => q[1] - Math.abs(a - q[0]) * q[2] > m[1] - Math.abs(a - m[0]) * m[2] ? q : m); for (let b = Math.round(sea - t); b < sea; b++) { const up = b - (sea - own[1]), lit = (a - own[0]) * dir(own[0]) > 0; land.set(a, b, up < 11 + Math.sin(a * 1.3) * 2.6 && t > 18 ? (lit ? mix(P.edge[0], '#ffffff', .6) : mix(P.edge[0], '#ffffff', .15)) : lit ? P.edge[0] : P.hill[0]); } }
+  const cold = spot === 5, snow = k => cold ? mix(k, '#ffffff', ph === 'n' ? .4 : .62) : k;
+  if (spot === 2 || cold) { // Snowy peaks
+    const peaks = cold ? [[mid - 70, 40, 1.2], [mid - 34, 30, 1.05], [mid + 4, 50, 1.25], [mid + 44, 36, 1.1], [mid + 76, 44, 1.2]] : [[mid - 62, 34, 1.05], [mid - 22, 47, 1.15], [mid + 14, 30, 1], [mid + 56, 42, 1.1]]; for (let a = 0; a < W; a++) { const t = Math.max(8, ...peaks.map(([c, h, m]) => h - Math.abs(a - c) * m + Math.sin(a * 1.7) * .8)), own = peaks.reduce((m, q) => q[1] - Math.abs(a - q[0]) * q[2] > m[1] - Math.abs(a - m[0]) * m[2] ? q : m); for (let b = Math.round(sea - t); b < sea; b++) { const up = b - (sea - own[1]), lit = (a - own[0]) * dir(own[0]) > 0; land.set(a, b, up < (cold ? 19 : 11) + Math.sin(a * 1.3) * 2.6 && t > 18 ? (lit ? mix(P.edge[0], '#ffffff', .6) : mix(P.edge[0], '#ffffff', .15)) : lit ? P.edge[0] : P.hill[0]); } }
     hill(1, a => 8 + Math.sin(a * .06 + 1) * 3);
+    if (cold) for (let a = 0; a < W; a++) for (let b = Math.round(sea - 8 - Math.sin(a * .06 + 1) * 3); b < sea; b++) land.set(a, b, ramp(a, b, .55 + Math.sin(a * .21) * .2 - (sea - b) * .03, [P.hill[1], snow(P.hill[1]), snow(P.edge[1])]));
+  } else if (spot === 4) { // Open sea, with a headland on the left and an island far off
+    hill(1, a => Math.max(0, 7 - Math.abs(a - W * .78) * .2) + Math.max(0, 4 - Math.abs(a - W * .55) * .3)); hill(0, a => Math.max(0, 25 - a * .36 + Math.sin(a * .3) * 1.2));
   } else { hill(0, a => 17 + Math.sin(a * .045 + spot) * 7 + Math.sin(a * .117) * 3); hill(1, a => 11 + Math.sin(a * .07 + 2 + spot) * 4 + Math.sin(a * .18) * 1.6); }
   const blob = (cx, cy, r, L) => { for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) { if (Math.hypot(a, b * 1.15) > r - (Q() < .25 ? 1 : 0)) continue; const v = .42 + (a * dir(cx) * .5 - b * .75) / r * .42 + Math.sin((cx + a) * 1.9) * Math.cos((cy + b) * 2.3) * .12; land.set(cx + a, cy + b, ramp(cx + a + 50, cy + b + 50, v, L)); } };
   const bark = [tint('#4a2f3a'), tint('#8a5a48')], fall = ph === 'n' ? ['#2a1c40', '#4a2f52', '#7a4a58', '#a9705c', '#cf9f74'] : ['#7a3038', '#b04a35', '#dc7a36', '#f3ae4a', '#ffe08a'];
@@ -337,13 +393,34 @@ function scenery() {
   };
   const cabin = (a, b) => { const w = 22; for (let y = 0; y < 8; y++) for (let x = -2 + (7 - y); x < w + 2 - (7 - y); x++) land.set(a + x, b - 17 + y, ramp(a + x, b - 17 + y, .16 + side(x + 2, w + 4, a) * .62 + (y % 3 === 0 ? .2 : 0) - (y === 7 ? .3 : 0), far(MOSS))); slab(a, b - 9, w, 9, WOOD, (x, y) => .14 + side(x, w, a) * .5 + [.2, .04, -.16][y % 3] - (y === 0 ? .2 : 0)); slab(a + 3, b - 7, 5, 5, WOOD, () => .02); box(a + 4, b - 6, 3, 3, (x, y) => x === 1 || y === 1 ? glow : mix(glow, '#8a5a48', .18)); slab(a + 12, b - 7, 5, 7, WOOD, (x) => side(x, 5, a) * .2); slab(a + 16, b - 21, 4, 8, ROOF, (x, y) => .1 + side(x, 4, a) * .7 - (y % 2) * .16); };
   const light = (c, b) => { slab(c - 14, b - 5, 29, 6, ['#454258', '#6b6a80', '#9a9aa6', '#c9c7c4'], (x, y) => y < Math.abs(x - 14) / 5 ? -9 : .2 + side(x, 29, c) * .5 + (x * 5 + y * 3) % 7 * .05 - y * .06); for (let y = 0; y < 27; y++) { const q = 3 + Math.floor(y / 12); for (let x = -q; x <= q; x++) land.set(c + x, b - 32 + y, ramp(c + x, b - 32 + y, .1 + side(x + q, q * 2 + 1, c) * .85, far(Math.floor(y / 6) % 2 ? RED : CREAM))); } slab(c - 4, b - 33, 9, 1, ROOF, () => .1); box(c - 2, b - 37, 5, 4, (x, y) => x === 0 || x === 4 ? tint('#4a3a4c') : ph === 'd' ? ['#cfeef2', '#8fcfe0'][x > 2 ? 1 : 0] : y === 1 ? '#fff6cf' : glow); for (let y = 0; y < 4; y++) for (let x = -y; x <= y; x++) land.set(c + x, b - 41 + y, ramp(c + x, b - 41 + y, .15 + side(x + 4, 9, c) * .7, far(RED))); };
+  const WIL = ph === 'n' ? P.leaf : ph === 'g' ? ['#2b4a40', '#4a7a48', '#7aa04c', '#b5c458', '#eee08a'] : ['#2f5a3a', '#4f8a45', '#7fb04a', '#b5d058', '#e6ec8a'];
+  const willow = (a, b, h) => { // A round crown with long strands hanging from it
+    for (let y = 0; y < h * .52; y++) for (let x = -1; x < 2; x++) land.set(a + x, b - y, bark[x < 0 ? 1 : 0]); const rr = Math.round(h * .32), cy = Math.round(b - h * .64);
+    blob(a - Math.round(rr * .55), cy + 2, Math.round(rr * .72), WIL); blob(a + Math.round(rr * .55), cy + 2, Math.round(rr * .72), WIL); blob(a, cy, rr, WIL);
+    for (let x = -rr - 4; x <= rr + 4; x++) { if ((x + 99) % 2 && Q() < .7) continue; const n = Math.round(h * .26 + Q() * h * .26), top = cy + Math.round(Math.sqrt(Math.max(0, 1 - (x / (rr + 5)) ** 2)) * rr * .45); for (let y = 0; y < n; y++) if (y < n - 4 || dith(a + x, top + y) < .5) land.set(a + x, top + y, ramp(a + x, top + y, .28 + x * dir(a) / rr * .22 + (1 - y / n) * .34, WIL)); }
+  };
+  const STONE = ['#454258', '#6b6a80', '#9a9aa6', '#c9c7c4'];
+  const mill = (a, b) => { // A wooden mill on a stone footing, with its wheel in the water
+    const w = 19; for (let y = 0; y < 9; y++) for (let x = -2 + (8 - y); x < w + 2 - (8 - y); x++) land.set(a + x, b - 23 + y, ramp(a + x, b - 23 + y, .16 + side(x + 2, w + 4, a) * .62 + (y % 3 === 0 ? .2 : 0) - (y === 8 ? .3 : 0), far(ROOF)));
+    slab(a, b - 14, w, 10, WOOD, (x, y) => .14 + side(x, w, a) * .5 + (x % 4 === 3 ? -.2 : 0) - (y === 0 ? .2 : 0)); slab(a - 1, b - 4, w + 2, 5, STONE, (x, y) => .2 + side(x, w + 2, a) * .5 + (x * 3 + y * 5) % 7 * .05);
+    box(a + 3, b - 12, 3, 3, (x, y) => x === 1 || y === 1 ? glow : mix(glow, '#8a5a48', .18)); slab(a + 11, b - 10, 4, 6, WOOD, x => side(x, 4, a) * .2);
+    const cx = a + w + 6, cy = b - 4, wd = far(WOOD); for (let i = 0; i < 80; i++) { const an = i / 80 * 6.283; for (const q of [9, 8]) land.set(Math.round(cx + Math.cos(an) * q), Math.round(cy + Math.sin(an) * q), wd[q === 9 ? 0 : 2]); }
+    for (let i = 0; i < 8; i++) { const an = i / 8 * 6.283 + .2; for (let q = 1; q < 8; q++) land.set(Math.round(cx + Math.cos(an) * q), Math.round(cy + Math.sin(an) * q), wd[1]); for (const e of [-1, 0, 1]) land.set(Math.round(cx + Math.cos(an) * 10 - Math.sin(an) * e), Math.round(cy + Math.sin(an) * 10 + Math.cos(an) * e), wd[3]); } box(cx - 1, cy - 1, 3, 3, () => wd[0]);
+    slab(a + w, b - 6, 5, 2, WOOD, () => .3);
+  };
+  const house = (a, b, w, hh, WALL, TOP) => { slab(a, b - hh, w, hh, WALL, (x, y) => .18 + side(x, w, a) * .62 - (y === 0 ? .22 : 0)); for (let y = 0; y <= w / 2; y++) for (let x = y - 1; x <= w - y; x++) land.set(a + x, b - hh - 1 - y, ramp(a + x, b - hh - y, .2 + side(x + 1, w + 2, a) * .6 + (y % 2) * .12, far(TOP || ROOF))); box(a + 2, b - hh + 2, 2, 3, () => ph === 'd' ? tint('#3f4a66') : glow); if (w > 8) box(a + w - 4, b - hh + 2, 2, 3, () => ph === 'd' ? tint('#3f4a66') : glow); };
+  const hut = (a, b) => { const w = 15; slab(a, b - 9, w, 9, RED, (x, y) => .14 + side(x, w, a) * .62 + (x % 3 === 2 ? -.18 : 0)); for (let y = 0; y < 6; y++) for (let x = -2 + (5 - y); x < w + 2 - (5 - y); x++) land.set(a + x, b - 15 + y, ramp(a + x, b - 15 + y, .5 + side(x + 2, w + 4, a) * .4 - (y === 5 ? .35 : 0), [P.hill[1], snow(P.hill[1]), '#ffffff'])); box(a + 3, b - 7, 4, 4, (x, y) => x === 0 || y === 0 ? tint('#fff0d0') : glow); slab(a + 9, b - 7, 4, 7, WOOD, x => side(x, 4, a) * .3); slab(a + w - 4, b - 19, 3, 5, STONE, x => .2 + side(x, 3, a) * .5); };
+  const spruce = (a, b, h) => { pine(a, b, h); for (let i = 0; i < h; i++) if (i % 6 < 2) { const w = Math.round(i % 6 / 6 * 3 + i / h * h * .22); for (let k = -w; k <= w; k++) if (k * dir(a) >= -1) land.set(a + k, b - h + i, snow(P.leaf[3])); } };
+  if (spot === 3) { willow(mid - 62, sea + 3, 52); willow(mid + 66, sea + 3, 46); tree(mid - 86, sea + 2, 34); tree(mid + 38, sea + 2, 30, fall); mill(mid - 34, sea + 1); for (const [a, h] of [[mid + 14, 20], [mid + 21, 15], [mid + 90, 26]]) pine(a, sea + 1, h); }
+  if (spot === 4) { const g0 = a => Math.round(sea - Math.max(0, 25 - (a + 5) * .36)) + 2; house(4, g0(4), 11, 8, CREAM, RED); house(19, g0(19), 9, 7, ['#3f5a80', '#5a80a8', '#86acc8', '#c4dcea']); house(31, g0(31), 12, 8, ['#8a5a30', '#c08a3c', '#e6b85a', '#ffe296'], MOSS); house(46, g0(46), 8, 6, RED, ROOF); for (const a of [0, 15, 28, 43, 55]) pine(a, g0(a) + 1, 12 + (a * 7) % 6); }
+  if (cold) { for (const [a, h] of [[mid - 84, 42], [mid - 72, 30], [mid - 60, 38], [mid - 50, 24], [mid + 30, 22], [mid + 62, 36], [mid + 74, 44], [mid + 86, 30]]) spruce(a, sea + 1, h); hut(mid - 30, sea); }
   if (spot === 0) { [[mid - 72, 44], [mid - 54, 38], [mid + 62, 50], [mid + 42, 36]].forEach(([a, h]) => tree(a, sea + 2, h)); tree(mid + 80, sea + 3, 40, fall); tree(mid - 88, sea + 3, 46); barn(mid + 1, sea - 2); for (const [a, h] of [[mid + 30, 18], [mid + 27, 24], [mid - 38, 16]]) pine(a, sea + 1, h); }
   if (spot === 1) { for (let i = 0; i < 22; i++) { const a = i * W / 21 + Q() * 5, m = Math.abs(a - mid) / mid; if (m < .34 && a < mid + 20) continue; pine(Math.round(a), sea + 1, Math.round(18 + Q() * 14 + m * 22)); } cabin(mid - 14, sea - 1); tree(mid + 34, sea + 2, 30, fall); }
   if (spot === 2) { for (const [a, h] of [[mid - 78, 40], [mid - 68, 30], [mid - 58, 36], [mid - 48, 22], [mid + 72, 42], [mid + 60, 30]]) pine(a, sea + 1, h); light(mid + 41, sea); }
-  for (let a = 0; a < W; a++) if (spot !== 0 || a < mid - 40 || a > mid - 16) for (let y = 0; y < 2 + Q() * 3; y++) land.set(a, sea - 1 - y, P.leaf[1 + Math.floor(Q() * 3)]);
+  for (let a = 0; a < W; a++) if (spot === 4 ? a < 62 : spot !== 0 || a < mid - 40 || a > mid - 16) for (let y = 0; y < 2 + Q() * 3; y++) land.set(a, sea - 1 - y, cold ? snow(P.edge[Math.floor(Q() * 2)]) : P.leaf[1 + Math.floor(Q() * 3)]);
   if (spot === 2) for (const [y, w] of [[sea - 12, .5], [sea - 6, .75], [sea - 2, .6]]) for (let b = -3; b <= 3; b++) for (let a = 0; a < W; a++) if (dith(a, y + b) < w * (1 - Math.abs(b) / 4) * (.6 + .4 * Math.sin(a * .06 + y))) land.set(a, y + b, mix(P.edge[0], P.cloud[0], .4));
   // Water: depth bands, with the shore mirrored and breaking up as it comes closer.
-  for (let b = sea; b < H; b++) for (let a = 0; a < W; a++) { const k = (b - sea) / (H - sea); let c = rgb(ramp(a, b, Math.min(1, k * 1.35 + .08), P.sea)); const s = sea - 1 - (b - sea); if (s > 0 && dith(a, b) > k * 3.1 && (b % 3 || Q() < .4)) { const q = clamp(a + b % 4 - 1, 0, W - 1), o = land.at(q, s) || sky.at(q, s), f = (z, m) => Math.round((c >> z & 255) * .45 + (o >> z & 255) * m * .55); c = (0xff000000 | f(16, .95) << 16 | f(8, .88) << 8 | f(0, .8)) >>> 0; } land.d[b * W + a] = c; }
+  for (let b = sea; b < H; b++) for (let a = 0; a < W; a++) { const k = (b - sea) / (H - sea); let c = rgb(ramp(a, b, Math.min(1, k * 1.35 + .08), SEA)); const s = sea - 1 - (b - sea); if (s > 0 && dith(a, b) > k * 3.1 && (b % 3 || Q() < .4)) { const q = clamp(a + b % 4 - 1, 0, W - 1), o = land.at(q, s) || sky.at(q, s), f = (z, m) => Math.round((c >> z & 255) * .45 + (o >> z & 255) * m * .55); c = (0xff000000 | f(16, .95) << 16 | f(8, .88) << 8 | f(0, .8)) >>> 0; } land.d[b * W + a] = c; }
   for (let i = 0; i < 46; i++) { const k = Q() * Q(), b = sea + 1 + Math.floor(k * 74), a = sx + (Q() - .5) * (8 + k * 26), c = P.glit[Q() < .5 ? 0 : 1]; for (let q = 0; q < 2 + Q() * 4; q++) land.set(a + q, b, c); }
   // Dock
   const D = l.dock, wood = ['#8c5440', '#ab6c48', '#c98a58'].map(tint), gap = tint('#4b2c36'), lit = tint('#eab277');
@@ -351,7 +428,7 @@ function scenery() {
   for (let i = 0; i < 60; i++) { const b = D + Math.floor(Q() * 45), a = mid - 36 + Q() * 70; if ((b - D) % 8 < 6 && (b - D) % 8) for (let q = 0; q < 2 + Q() * 6; q++) land.set(a + q, b, Q() < .5 ? wood[0] : tint('#dba06a')); }
   for (const a of [mid - 42, mid + 39]) for (let y = 0; y < 25; y++) for (let x = -3; x < 5; x++) land.set(a + x, D - 12 + y, x === -3 || x === 4 || y === 0 ? tint('#3f2733') : y < 3 ? tint('#f3cd92') : x < 0 ? tint('#e0a56c') : x > 2 ? tint('#8c5440') : tint('#b57550'));
   // Reeds
-  const HEAD = ['#4a2a2c', '#744030', '#a5673f', '#d99a5c'].map(tint), blades = []; for (let i = 0; i < 34; i++) { const m = i % 2; blades.push({ m, a: m ? W - 1 - Q() * Q() * 27 : Q() * Q() * 25, h: 26 + Q() * 44, b: H - 34 + Q() * 26, z: (m ? -1 : 1) * (3 + Q() * 12), w: 1.4 + Q() * 1.4, cat: i % 5 < 2 }); }
+  const HEAD = ['#4a2a2c', '#744030', '#a5673f', '#d99a5c'].map(tint), blades = []; for (let i = 0; i < (spot === 4 ? 0 : 34); i++) { const m = i % 2; blades.push({ m, a: m ? W - 1 - Q() * Q() * 27 : Q() * Q() * 25, h: 26 + Q() * 44, b: H - 34 + Q() * 26, z: (m ? -1 : 1) * (3 + Q() * 12), w: 1.4 + Q() * 1.4, cat: i % 5 < 2 }); }
   for (const { m, a, h, b, z, w, cat } of blades.sort((q, k) => q.b - k.b)) {
     const n = Math.round(h), near = (b - H + 34) / 26, lean = cat ? z * .4 : z, at = k => a + lean * k * k * (cat ? 1 : 1 + k * .5), L = P.leaf;
     for (let q = 0; q < n; q++) { const k = q / n, wide = cat ? 1 : Math.max(1, Math.round((w + .9) * (k < .7 ? 1 : (1 - k) / .3))), x0 = Math.round(at(k)); for (let x = 0; x < wide; x++) { const X = x0 + x, Y = Math.round(b - q); if (q < 7 && dith(X, Y) > (q + 1) / 7) continue; land.set(X, Y, ramp(X, Y, .1 + near * .22 + k * .42 + (dir(a) > 0 ? x : wide - 1 - x) * .14, L)); } }
@@ -360,6 +437,13 @@ function scenery() {
   }
   skyC = sky.done(); landC = land.done();
 }
+// The fishing boat moored at Gull Harbor
+function boat() {
+  const key = 'boat' + phase(); if (made.has(key)) return made.get(key); const s = sheet(34, 24), T = k => tint(k), row = (x, y, w, k) => { for (let i = 0; i < w; i++) s.set(x + i, y, T(k)); };
+  for (let y = 0; y < 6; y++) for (let x = y; x < 32 - y * .6; x++) s.set(x, 17 + y, ramp(x, y, .25 + x / 32 * .5 - y * .06, (y < 2 ? ['#a8b4bc', '#dfe6e6', '#ffffff'] : ['#7a2433', '#a8323a', '#d0503f']).map(T)));
+  for (let y = 0; y < 6; y++) row(15, 11 + y, 9, y === 0 ? '#5c5164' : '#f0e2cc'); row(17, 13, 2, phase() === 'd' ? '#4a78b8' : '#ffd35c'); row(21, 13, 2, phase() === 'd' ? '#4a78b8' : '#ffd35c'); for (let y = 0; y < 15; y++) s.set(9, 2 + y, T('#4a2f3a')); for (let i = 0; i < 9; i++) s.set(9 + i, 4 + i, T('#6f4534')); row(10, 2, 4, '#e0a030'); row(10, 3, 3, '#e0a030');
+  const c = s.done(); made.set(key, c); return c;
+}
 const PADS = [[.12, .2, 9, 1], [.22, .11, 6, 0], [.89, .32, 11, 1], [.81, .23, 6, 0], [.94, .54, 8, 0], [.08, .52, 7, 0]];
 function padPic(r, fl) {
   const key = 'pad' + r + fl + phase(); if (made.has(key)) return made.get(key); const L = HUE[phase()].leaf, s = sheet(r * 2 + 4, r + 12), cx = r + 1, cy = r / 2 + 8;
@@ -367,13 +451,13 @@ function padPic(r, fl) {
   if (fl) for (const [q, w, k] of [[-4, -3, 'P'], [4, -3, 'P'], [-3, -5, 'p'], [3, -5, 'p'], [-2, -3, 'w'], [2, -3, 'w'], [0, -6, 'w'], [0, -3, 'c']]) for (let a = 0; a < 2; a++) for (let b = 0; b < 3; b++) s.set(cx + q - 1 + a, cy + w + b, tint(PAL[k]));
   const c = s.done(); made.set(key, c); return c;
 }
-const pads = t => PADS.forEach(([a, b, r, f], i) => { if (S.spot && i % 2) return; put(padPic(r, f), a * l.W, lerp(l.sea + 14, l.low, b) + (calm ? 0 : Math.round(Math.sin(t / 1100 + i * 2) * .8))); });
+const pads = t => PADS.forEach(([a, b, r, f], i) => { if (S.spot > 3 || S.spot && i % 2) return; put(padPic(r, f), a * l.W, lerp(l.sea + 14, l.low, b) + (calm ? 0 : Math.round(Math.sin(t / 1100 + i * 2) * .8))); });
 
 /* ---------- fishing ---------- */
 // state: idle, cast, wait, bite, fight, show
 let st = 'idle', bob = null, mine = null, shoal = [], rings = [], hops = [], floats = [], b = null, hold = false, t0 = 0, until = 0, force4 = 0, catchv = null, tick = 0, catUp = 0, last = now(), bend = 0;
 const luck = () => E.stat(S, 'bait');
-const spawn = far => { const c = E.roll(S.spot, phase(), luck(), R), side = R() < .5; return { c, x: far ? (side ? -14 : l.W + 14) : l.W * (.12 + R() * .76), y: lerp(l.sea + 34 * l.u, l.low - 20 * l.u, R()), a: far ? (side ? 0 : Math.PI) : R() * 6.3, tx: l.W * (.15 + R() * .7), ty: lerp(l.sea + 34 * l.u, l.low - 20 * l.u, R()), v: 14, o: 0, w: R() * 9, born: now() }; };
+const spawn = far => { const c = E.bite(S, phase(), R), side = R() < .5; return { c, x: far ? (side ? -14 : l.W + 14) : l.W * (.12 + R() * .76), y: lerp(l.sea + 34 * l.u, l.low - 20 * l.u, R()), a: far ? (side ? 0 : Math.PI) : R() * 6.3, tx: l.W * (.15 + R() * .7), ty: lerp(l.sea + 34 * l.u, l.low - 20 * l.u, R()), v: 14, o: 0, w: R() * 9, born: now() }; };
 const girth = f => { const m = E.BY[f.c.id]; return (30 + 7 * m.r + 13 * (f.c.size - m.min) / (m.max - m.min) + Math.min(16, m.max / 6)) * l.u * 1.3; };
 const ring = (x, y, r) => rings.push({ x, y, r: r || 26, t: now() });
 const restock = () => { shoal = []; for (let i = 0; i < 5; i++) shoal.push(spawn(false)); };
@@ -387,18 +471,19 @@ function hook() {
   else won();
 }
 function won() {
-  const c = mine.c, o = E.land(S, c), f = E.BY[c.id]; shoal = shoal.filter(q => q !== mine); st = 'show'; catchv = { c, o, f, t: now(), x: bob.x, y: bob.y, big: o.first || f.r > 1 }; bob = null; mine = null; b = null;
-  play('splash', .25); chime(f.r > 1 ? [523, 659, 784, 1047, 1319] : o.first ? [523, 659, 784] : [587, 784]); catUp = now() + 1400; until = now() + (catchv.big ? 60000 : 1700); keep(); hud(); if (o.up) levelUp(o.up);
+  const c = mine.c, fought = !!b, o = E.land(S, c), f = E.BY[c.id]; shoal = shoal.filter(q => q !== mine); st = 'show'; catchv = { c, o, f, t: now(), x: bob.x, y: bob.y, big: o.first || f.r > 1 || !!c.gold || o.star }; bob = null; mine = null; b = null;
+  play('splash', .25); chime(f.r > 1 || c.gold ? [523, 659, 784, 1047, 1319] : o.first || o.star ? [523, 659, 784] : [587, 784]); catUp = now() + 1400; until = now() + (catchv.big ? 60000 : 1700); keep(); hud(); if (o.up) levelUp(o.up);
+  tell(E.note(S, { k: 'catch', id: c.id, size: c.size, spot: S.spot, hand: true, fight: fought, gold: c.gold }, daily(), R));
 }
 // A jumping fish, caught out of the air.
 function snatch([x, y]) {
-  const c = leap.c, o = E.land(S, c), f = E.BY[c.id]; leap = null; leapNext = now() + 9000 + R() * 12000; play('splash', .22, 1.15); buzz(30); chime(o.first ? [523, 659, 784] : [659, 880]); keep(); hud(); if (o.up) levelUp(o.up); catUp = now() + 1400;
+  const c = leap.c, o = E.land(S, c), f = E.BY[c.id]; leap = null; leapNext = now() + 9000 + R() * 12000; play('splash', .22, 1.15); buzz(30); chime(o.first ? [523, 659, 784] : [659, 880]); keep(); hud(); if (o.up) levelUp(o.up); catUp = now() + 1400; tell(E.note(S, { k: 'catch', id: c.id, size: c.size, spot: S.spot, hand: true, jump: true }, daily(), R));
   if (o.first && !S.relax) { reel(); st = 'show'; catchv = { c, o, f, t: now(), x, y, big: true }; until = now() + 60000; return; }
   hops.push({ id: c.id, t: now(), x, y }); floats = [{ s: 'Nice grab! ' + f.name + (o.first ? ', new!' : '') + ' +' + o.coins, t: now() }];
 }
 function lost(msg) { play('splash', .16, .8); mine.flee = now(); st = 'idle'; bob = null; mine = null; b = null; say(msg, 1900); }
 const buzz = n => { try { navigator.vibrate && navigator.vibrate(n); } catch (e) {} };
-function levelUp(n) { const s = E.SPOTS.find(s => s.need === n); setTimeout(() => { chime([659, 784, 988, 1319]); say(s ? 'Level ' + n + '! ' + s.name + ' is open. Find it in the menu.' : 'Level ' + n + '!', s ? 4500 : 1800); }, 500); }
+function levelUp(n) { const s = E.SPOTS.find(s => s.need === n); setTimeout(() => { chime([659, 784, 988, 1319]); say(s ? 'Level ' + n + '! ' + s.name + ' is open. Find it on the map.' : 'Level ' + n + '!', s ? 4500 : 1800); }, 500); }
 function press(x, y) {
   wake(); if (!l) return;
   if (st !== 'fight' && st !== 'bite' && (st !== 'show' || now() - catchv.t > 350)) {
@@ -445,11 +530,12 @@ function unwind(t) {
     if (left <= 0) { auto.c = E.rest(S, phase(), R); if (!auto.c) auto.c = Object.assign(E.roll(S.spot, phase(), 1, R, true), { free: true }); step('bite', t); bob.dip = t; bob.deep = 1; ring(bob.x, bob.y, 36); play('plop', .2); catUp = t + 2600; }
   }
   else if (auto.s === 'bite' && T > 520) { step('lift', t); shoal = shoal.filter(f => f !== mine); mine = null; ring(bob.x, bob.y, 44); play('splash', .1); }
-  else if (auto.s === 'lift' && T > 850) { step('hold', t); const c = auto.c; floats = [{ s: E.BY[c.id].name + (c.first ? ', new!' : c.record ? ', record!' : ''), t }]; if (c.first) chime([523, 659, 784]); keep(); hud(); if (c.up) levelUp(c.up); }
+  else if (auto.s === 'lift' && T > 850) { step('hold', t); const c = auto.c; floats = [{ s: E.BY[c.id].name + (c.first ? ', new!' : c.star ? ', new star!' : c.record ? ', record!' : ''), t }]; if (c.first || c.star) chime([523, 659, 784]); keep(); hud(); if (c.up) levelUp(c.up); if (!c.free) tell(E.note(S, { k: 'catch', id: c.id, size: c.size, spot: S.spot, relax: true }, daily(), R)); }
   else if (auto.s === 'hold' && T > 1700) step('drop', t);
   else if (auto.s === 'drop' && T > 480) { if (auto.c.free) { ring(l.mid + 62, l.dock - 4, 26); if (!auto.told) floats = [{ s: 'Creel is full, so back it goes', t }]; auto.told = true; } play('drop', .16); bob = null; step('rest', t); }
 }
 function update(dt, t) {
+  if (S.lucky > 0 && !S.relax) S.lucky = Math.max(0, S.lucky - dt); // Lucky time only runs while you fish by hand
   shoal = shoal.filter(f => swim(f, dt, t)); while (shoal.length < 5) shoal.push(spawn(true));
   if (st === 'cast' && t - t0 > CAST) { st = 'wait'; t0 = t; force4 = t + (3600 + R() * 2600) / luck(); play('drop', .4); ring(bob.x, bob.y, 30); }
   if (st === 'wait') {
@@ -471,18 +557,18 @@ function update(dt, t) {
 
 /* ---------- painting ---------- */
 function shadow(f, t) {
-  const L = girth(f), r = E.BY[f.c.id].r, c = Math.cos(f.a), n = Math.sin(f.a), k = HUE[phase()].shade, m = Math.ceil(L * .62); p.fillStyle = k;
+  const L = girth(f), r = E.BY[f.c.id].r, c = Math.cos(f.a), n = Math.sin(f.a), k = HUE[phase()].shade, m = Math.ceil(L * .62); p.fillStyle = f.c.gold ? (phase() === 'n' ? '#b89a44' : '#f4cc4e') : k;
   for (let y = -m; y <= m; y++) for (let x = -m; x <= m; x++) {
     const u = (x * c + y / .78 * n) / L, bend = calm ? 0 : Math.sin(f.w - u * 5) * Math.max(0, .25 - u) * .16, v = (-x * n + y / .78 * c) / L - bend;
     if ((((u - .05) / .42) ** 2 + (v / .135) ** 2 < 1 || u < -.3 && u > -.56 && Math.abs(v) < (-.24 - u) * .62 && !(u < -.47 && Math.abs(v) < (-.47 - u) * 1.1)) && dith(x + 40 & 3, y + 40 & 3) < f.o * 1.1) p.fillRect(Math.round(f.x) + x, Math.round(f.y) + y, 1, 1);
   }
-  if (r > 1 && f.o > .5) for (let i = 0; i <= r; i++) { const q = calm ? 1 : Math.floor(t / 170 + i * 2.6) % 7; if (q > 3) continue; spark(f.x + Math.cos(i * 2.4 + 1) * L * .42, f.y - 2 + Math.sin(i * 2.4) * L * .2, q === 1 || q === 2 ? 2 : 1, r === 3 ? '#ffe66e' : '#ffffff'); }
+  if ((r > 1 || f.c.gold) && f.o > .5) for (let i = 0; i <= Math.max(r, f.c.gold ? 3 : 0); i++) { const q = calm ? 1 : Math.floor(t / 170 + i * 2.6) % 7; if (q > 3) continue; spark(f.x + Math.cos(i * 2.4 + 1) * L * .42, f.y - 2 + Math.sin(i * 2.4) * L * .2, q === 1 || q === 2 ? 2 : 1, f.c.gold ? '#fff8c8' : r === 3 ? '#ffe66e' : '#ffffff'); }
 }
 function spark(x, y, r, k) { dot(x, y - r, k, 1, r * 2 + 1); dot(x - r, y, k, r * 2 + 1, 1); }
 function oval(x, y, r, q, k, gap) { const n = Math.max(8, Math.round(r * 5)); let px, py; for (let i = 0; i < n; i++) { if (gap && i % 5 === 0) continue; const a = Math.round(x + Math.cos(i / n * 6.283) * r), b = Math.round(y + Math.sin(i / n * 6.283) * q); if (a !== px || b !== py) dot(a, b, k); px = a; py = b; } }
 /* ---------- looks: what the angler and the cats can wear ---------- */
 const OPT = {
-  hat: ['Straw hat', 'Bucket hat', 'Cap', 'Beanie', 'Santa hat', 'No hat'], hair: ['Short', 'Long', 'Ponytail', 'Braid', 'Curls', 'Low bun'], top: ['Flannel', 'Sweater', 'Hoodie', 'Overalls', 'Raincoat'], face: ['No beard', 'Beard'],
+  hat: ['Straw hat', 'Bucket hat', 'Cap', 'Beanie', 'Santa hat', 'No hat', 'Captain cap', 'Flower crown', 'Crown', 'Fish hat'], hair: ['Short', 'Long', 'Ponytail', 'Braid', 'Curls', 'Low bun'], top: ['Flannel', 'Sweater', 'Hoodie', 'Overalls', 'Raincoat'], face: ['No beard', 'Beard'],
   hatC: ['#2fa199', '#d8483c', '#4a78b8', '#e0a030', '#7a5ab0', '#5f8a4a', '#4a4a5c'], hairC: ['#6a3d2d', '#2f2836', '#a3482c', '#e0b060', '#a39aa0', '#f2ece4', '#d8709c', '#3fa39a'], skin: ['#fbd3b2', '#f2b98f', '#d99a6c', '#b37449', '#8a5638', '#61392b'],
   topC: ['#dc5a43', '#4a86b8', '#5a9a58', '#e2a73a', '#8a62b8', '#e08aa8', '#ece0cc', '#4f5468'], legs: ['#4a73a8', '#6b5140', '#5d6b45', '#454a5e', '#b59a72'] };
 // name, base, pattern, markings, second markings, muzzle and paws
@@ -491,6 +577,8 @@ const COATS = [
   ['Black', '#514b68', 'solid', '', '', ''], ['Tuxedo', '#4c4662', 'solid', '', '', '#fff6ea'], ['White', '#f6ece0', 'solid', '', '', '#ffffff'], ['Blue gray', '#8291ac', 'solid', '', '', ''],
   ['Calico', '#fbf1e4', 'patch', '#ec8f40', '#54495e', '#ffffff'], ['Tortoiseshell', '#66485a', 'patch', '#dc8440', '#352e42', ''], ['Siamese', '#f0dfc2', 'points', '#75524b', '', '']];
 const EYES = ['#93d45c', '#ffcf45', '#7ccdf5', '#f28f3e'], COLLAR = ['', '#d8483c', '#2fa199', '#7a5ab0', '#e0a030', '#e07aa4'];
+// Prize hats, by their place in the hat list. Each one is unlocked by a badge.
+const PRIZE = { 6: 'captain', 7: 'flowers', 8: 'crown', 9: 'fishhat' }, mayWear = (k, i) => k !== 'hat' || !PRIZE[i] || !!S.unlock[PRIZE[i]];
 const LOOK0 = { hat: 0, hatC: 0, hair: 0, hairC: 0, skin: 1, top: 0, topC: 0, legs: 0, face: 0 }, CAT0 = { name: 'Biscuit', coat: 0, eyes: 0, collar: 0, fluff: 0 };
 
 /* ---------- the angler and the cats: rounded parts, lit, outlined and posed ---------- */
@@ -550,7 +638,7 @@ function angler(q, L) {
     if (S0 === 4) for (const [a, b] of [[-3, 1], [3, 1], [0, 3.6], [-4, 4.6], [4.2, 4.4]]) f.part(round(back + a, hy + b, 2.6, 2.6), hair, null, true);
     if (S0 === 5) f.part(round(back, hy + 7.4, 3.7, 3.3), hair, strand);
     if (!turn && S0 !== 1 && S0 !== 4) for (const m of [-1, 1]) f.part(round(hx + m * 7.6, hy + 2, 1.7, 2.2), skin);
-    if (turn && L.hat === 5) f.part(limb([[back, hy - 3, 5.4], [hx + turn * 3.4, hy - 4, 4], [hx + turn * 7, hy - 2.2, 2.2]]), hair, strand, true);
+    if (turn && (L.hat === 5 || L.hat === 7 || L.hat === 8)) f.part(limb([[back, hy - 3, 5.4], [hx + turn * 3.4, hy - 4, 4], [hx + turn * 7, hy - 2.2, 2.2]]), hair, strand, true);
     // Hats
     const ty = hy - 5, tilt = turn * .05 + X * .02, H = L.hat, cx = hx + turn, soft = mix(hatC, '#fff0d0', .5), deep = mix(hatC, '#2a1030', .28);
     const straw = (x, y, n, k) => (Math.floor(y * 1.2 + n[0] * n[0] * 5 + 80) % 3 === 0 && k > 0 && Math.floor(x + 90) % 7 ? T('#eec36c')[k - 1] : null), ribs = c => (x, y, n, k) => (Math.floor(x - cx + 60) % 3 === 0 && k > 0 ? T(c)[k - 1] : null);
@@ -558,6 +646,10 @@ function angler(q, L) {
     if (H === 1) { f.part(limb([[cx - 6.6, ty + 2.6, 3.6], [cx, ty + 3, 3.8], [cx + 6.6, ty + 2.6, 3.6]]), hatC, (x, y, n, k) => (Math.floor(y + 60) % 3 === 0 ? T(hatC)[Math.max(0, k - 1)] : null)); f.part(limb([[cx, ty - .6, 8], [cx, ty - 3, 6.8]]), hatC, (x, y) => (y > ty + .6 ? T(soft)[2] : null), true); }
     if (H === 2) { if (turn) f.part(limb([[cx + turn * 7, ty + 1.8, 1.6], [cx + turn * 13, ty + 2.6, 1.3]]), deep); f.part(limb([[cx, ty + .4, 8.3], [cx, ty - 1.8, 7.6]]), hatC, (x, y, n, k) => ((Math.abs(x - cx) < .6 || Math.abs(Math.abs(x - cx) - 5 + (ty - y) * .25) < .5) && k > 0 ? T(hatC)[k - 1] : null)); if (!turn) { f.px(cx - 3, ty + 4, hair, 6, 3); f.px(cx - 3, ty + 6.6, deep, 6, 1); } f.px(cx - 1, ty - 9.4, soft, 2, 1); }
     if (H === 3) { f.part(limb([[cx, ty + .6, 8.2], [cx, ty - 3, 6.8]]), hatC, ribs(hatC)); f.part(limb([[cx - 6.4, ty + 3.6, 2.3], [cx, ty + 4.2, 2.4], [cx + 6.4, ty + 3.6, 2.3]]), soft, ribs(soft)); f.part(round(cx, ty - 11, 3.1, 2.9), '#fff4e2'); }
+    if (H === 6) { if (turn) f.part(limb([[cx + turn * 6, ty + 3, 1.7], [cx + turn * 12, ty + 3.8, 1.3]]), '#26304f'); f.part(limb([[cx - 1.5, ty - 1.4, 7.4], [cx + 1.5, ty - 1.4, 7.4]]), '#f6f0e4'); f.part(limb([[cx - 6.4, ty + 3.2, 2.1], [cx, ty + 3.8, 2.2], [cx + 6.4, ty + 3.2, 2.1]]), '#2c3a66'); if (turn) f.px(cx + turn * 4.6 - 1, ty + 2.2, '#ffce4a', 2, 2); else f.px(cx - 3, ty + 3.4, '#ffce4a', 6, 1); }
+    if (H === 7) { [-6.6, -4.4, -2.2, 0, 2.2, 4.4, 6.6].forEach((m, i) => { f.px(cx + m - 1.5, ty + 4.6 - (1 - Math.abs(m) / 6.6) * .9, '#5a9a58', 3, 2); f.part(round(cx + m, ty + 2.9 - (1 - Math.abs(m) / 6.6) * .9, 1.75, 1.7), ['#ff9dbd', '#fff6e6', '#ffd45c', '#e07aa4', '#fff6e6', '#ff9dbd', '#ffd45c'][i], null, true); f.px(cx + m - .5, ty + 2.4 - (1 - Math.abs(m) / 6.6) * .9, i % 3 === 1 ? '#ffd45c' : '#fff0c0'); }); }
+    if (H === 8) { for (const m of [-5.4, -2.7, 0, 2.7, 5.4]) f.part(poly([[cx + m - 1.7, ty + 1.6], [cx + m, ty - 3.2 - (m ? 0 : 1.2)], [cx + m + 1.7, ty + 1.6]]), '#ffce4a'); f.part(limb([[cx - 6, ty + 2.6, 2.1], [cx, ty + 3.3, 2.2], [cx + 6, ty + 2.6, 2.1]]), '#ffce4a'); f.px(cx - 1, ty + 2.6, '#e0483e', 2, 2); f.px(cx - 5, ty + 2.2, '#4a86d8'); f.px(cx + 4, ty + 2.2, '#4a86d8'); f.px(cx - .5, ty - 4.8, '#fff6c0'); }
+    if (H === 9) { const d = turn || 1; f.part(poly([[cx - d * 6, ty - .6], [cx - d * 12.5, ty - 5], [cx - d * 12.5, ty + 3.4]]), mix(hatC, '#fff0d0', .3)); f.part(poly([[cx - d * 2, ty - 5], [cx + d * 1, ty - 8.6], [cx + d * 3.4, ty - 4.6]]), mix(hatC, '#fff0d0', .3)); f.part(limb([[cx - d * 7, ty - .4, 2.8], [cx, ty - 1.2, 5], [cx + d * 6.4, ty - .2, 3.3]]), hatC, (x, y, n, k) => (y > ty + 1.2 ? T(mix(hatC, '#fff4dc', .6))[k] : Math.floor(x + 60) % 3 === 0 && k > 1 && Math.abs(x - cx) < 5 ? T(hatC)[k - 1] : null)); f.px(cx + d * 6 - 1, ty - 2, '#fff6e6', 2, 2); f.px(cx + d * 6 - (d > 0 ? 0 : 1), ty - 2, '#17101f'); }
     if (H === 4) { f.part(limb([[cx, ty + .6, 7.8], [cx - 1, ty - 5, 5.8], [cx - 6, ty - 9.6, 3.4], [cx - 11.4, ty - 6.4, 1.7]]), '#d8303a'); f.part(limb([[cx - 6.6, ty + 3, 2.6], [cx, ty + 3.8, 2.8], [cx + 6.6, ty + 3, 2.6]]), '#fff6ea'); f.part(round(cx - 12.4, ty - 4.4, 2.7, 2.6), '#fff6ea'); }
     return f.done();
   });
@@ -636,6 +728,7 @@ const love = (t, i) => { const [x, y] = seat(i); hearts.push({ x: x + 1 + (R() -
 const mew = (v, wait) => { const t = now(); if (t - lastMeow < wait) return; lastMeow = t; play('meow' + (R() < .5 ? 0 : 1), v, .97 + R() * .06); };
 const onMe = (x, y) => x > l.mid - 4 && x < l.mid + 24 && y > l.dock - 12 && y < l.dock + 14, onPail = (x, y) => x > l.mid + 25 && x < l.mid + 50 && y > l.dock - 6 && y < l.dock + 26;
 function petCat(i) {
+  tell(E.note(S, { k: 'pet' }, daily(), R));
   const t = now(), c = live(i); if (c.mood.k !== 'eat') { c.pet = t; if (c.mood.k === 'nap') c.mood = { k: 'sit', f: 1, t, next: t + 8000 }; if (!i) { if (whim.k === 'pet' && t - whim.t > 420) whim.t = t - 460; else if (whim.k !== 'pet') whim = { k: 'pet', t, next: 0 }; } }
   if (!hearts.length || t - hearts[hearts.length - 1].t > 160) love(t, i); buzz([12, 45, 12, 45, 12, 45, 12]); mew(.09, 25000); // A little purr you can feel
 }
@@ -647,7 +740,7 @@ function hungry(i) {
   for (const q of free) all[q].mood = { k: 'left', f: 1, t, next: t + 2600 }; say(who + ' is full. ' + (are ? 'Give them a minute.' : 'Try again in a minute.'), 2000); return -1;
 }
 // Hands a cat a fish that starts at x, y.
-function feed(i, id, x, y) { const c = live(i); c.full++; c.treat = { id, x, y, t: now() }; whim = { k: '', t: now(), next: now() + 6000 }; play('drop', .15); mew(.14, 4000); floats = [{ s: 'A ' + E.BY[id].name.replace(/, the .*/, '').toLowerCase() + ' for ' + S.cats[i].name, t: now() }]; }
+function feed(i, id, x, y) { tell(E.note(S, { k: 'feed' }, daily(), R)); const c = live(i); c.full++; c.treat = { id, x, y, t: now() }; whim = { k: '', t: now(), next: now() + 6000 }; play('drop', .15); mew(.14, 4000); floats = [{ s: 'A ' + E.BY[id].name.replace(/, the .*/, '').toLowerCase() + ' for ' + S.cats[i].name, t: now() }]; }
 function idle(t) {
   const m = doing(), quiet = (m === 'idle' || m === 'wait' || m === 'rest') && !(mine && mine.nib);
   if (whim.k && (!quiet || t - whim.t > 2600)) { whim = { k: '', t, next: t + 3500 + R() * 5000 }; } else if (!whim.k && quiet && t > whim.next) whim = { k: ['sip', 'pet', 'cat', 'look', 'sip', 'look'][Math.floor(R() * 6)], t, next: 0 };
@@ -712,21 +805,22 @@ function fightUI() {
   const h = Math.round(l.H * .58), w = 20, x = bob.x < l.W / 2 ? l.W - 36 : 8, y = Math.round(l.H * .15), Y = q => Math.round(y + h - q * h); p.fillStyle = 'rgba(12,16,40,.38)'; p.fillRect(0, 0, l.W, l.H); frame(x - 4, y - 4, w + 14, h + 8); dot(x - 1, y - 1, PAL.k, w + 2, h + 2); dot(x + w + 2, y - 1, PAL.k, 6, h + 2);
   const key = 'tank' + h; if (!made.has(key)) { const s = sheet(w, h); for (let b = 0; b < h; b++) for (let a = 0; a < w; a++) s.set(a, b, ramp(a, b, b / h, ['#7ad6cd', '#48b7c1', '#2d98b0', '#217a9b', '#195f84'])); made.set(key, s.done()); } p.drawImage(made.get(key), x, y);
   const a = Y(b.y + b.bar), z = Math.round(b.bar * h), c = b.on ? ['#e9ff9a', '#9be04e', '#5fae3c'] : ['#cfd8a0', '#83a860', '#567f4c']; dot(x, a, PAL.k, w, z); dot(x + 1, a + 1, c[1], w - 2, z - 2); dot(x + 1, a + 1, c[0], w - 2, 1); dot(x + 1, a + 1, c[0], 1, z - 2); dot(x + 1, a + z - 2, c[2], w - 2, 1);
-  put(pic(b.f.id, 17), x + w / 2 + (calm || !b.on ? 0 : Math.round(Math.sin(now() / 45))), Y(b.fy)); const q = Math.max(1, Math.round(b.p * h)), v = b.p > .66 ? ['#9be04e', '#e9ff9a'] : b.p > .3 ? ['#ffce4a', '#fff0a8'] : ['#e2452f', '#ff986a']; dot(x + w + 3, y, '#241628', 4, h); dot(x + w + 3, y + h - q, v[0], 4, q); dot(x + w + 3, y + h - q, v[1], 1, q);
+  put(pic(b.f.id, 17, '', mine && mine.c.gold), x + w / 2 + (calm || !b.on ? 0 : Math.round(Math.sin(now() / 45))), Y(b.fy)); const q = Math.max(1, Math.round(b.p * h)), v = b.p > .66 ? ['#9be04e', '#e9ff9a'] : b.p > .3 ? ['#ffce4a', '#fff0a8'] : ['#e2452f', '#ff986a']; dot(x + w + 3, y, '#241628', 4, h); dot(x + w + 3, y + h - q, v[0], 4, q); dot(x + w + 3, y + h - q, v[1], 1, q);
 }
 function rays(i, k) { const key = 'rays' + i + k; if (!made.has(key)) { const s = sheet(150, 150); for (let b = 0; b < 150; b++) for (let a = 0; a < 150; a++) { const d = Math.hypot(a - 75, b - 75), n = (Math.atan2(b - 75, a - 75) / 6.283 * 12 + 12 + i * .25) % 1; if (d < 75 && n < .5 && dith(a, b) > d / 80 + .08) s.set(a, b, k); } made.set(key, s.done()); } return made.get(key); }
 function showUI(t) {
   const { c, o, f, big } = catchv, k = calm ? 1 : clamp((t - catchv.t) / 420, 0, 1), e = 1 - (1 - k) ** 3, X = l.W / 2, Y = Math.round(l.H * .36), x = lerp(catchv.x, X, e), y = lerp(catchv.y, Y, e) - Math.sin(k * Math.PI) * 20, m = E.BY[c.id], L = (big ? 62 : 40) + (c.size - m.min) / (m.max - m.min) * 16 + f.r * 4;
-  if (big) { p.fillStyle = 'rgba(12,16,40,' + .55 * e + ')'; p.fillRect(0, 0, l.W, l.H); if (k === 1) put(rays(calm ? 0 : Math.floor(t / 260) % 4, f.r === 3 ? '#ffe37a' : f.r === 2 ? '#ffd0f0' : '#cfeef5'), X, Y); } put(pic(c.id, L), x, y + (k < 1 || calm ? 0 : Math.round(Math.sin(t / 420) * 1.2)));
+  if (big) { p.fillStyle = 'rgba(12,16,40,' + .55 * e + ')'; p.fillRect(0, 0, l.W, l.H); if (k === 1) put(rays(calm ? 0 : Math.floor(t / 260) % 4, c.gold ? '#ffd84a' : f.r === 3 ? '#ffe37a' : f.r === 2 ? '#ffd0f0' : '#cfeef5'), X, Y); } put(pic(c.id, L, '', c.gold), x, y + (k < 1 || calm ? 0 : Math.round(Math.sin(t / 420) * 1.2)));
   if (big && k === 1 && !calm) for (let i = 0; i < 5; i++) { const q = Math.floor(t / 150 + i * 2.3) % 8; if (q < 3) spark(X + Math.cos(i * 1.9) * 46, Y + Math.sin(i * 1.9) * 26, q === 1 ? 2 : 1, '#ffffff'); }
 }
 // Words go on top at full sharpness.
 function txt(s, x, y, z, c) { g.font = Math.round(z * 1.16) + 'px "Jersey 20","Trebuchet MS",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; const X = Math.round(x * l.k), Y = Math.round(y * l.k); g.lineJoin = 'miter'; g.miterLimit = 3; g.strokeStyle = '#2a1630'; g.lineWidth = Math.max(5, z * .24); g.strokeText(s, X, Y); g.fillStyle = c; g.fillText(s, X, Y); }
 function words(t) {
+  if (S.lucky > 0) txt('Lucky ' + Math.floor(S.lucky / 60) + ':' + String(Math.floor(S.lucky % 60)).padStart(2, '0'), 27, l.H - 6, 17, '#ffe08a');
   for (const f of floats) if (t > f.t) { const k = (t - f.t) / 1900; g.globalAlpha = Math.min(1, (1 - k) * 3); txt(f.s, l.W / 2, l.dock - 48 - k * 8, 20, '#fff'); } g.globalAlpha = 1;
-  if (st === 'show') floats = []; if (st !== 'show' || !calm && t - catchv.t < 300) return; const { c, o, f, big } = catchv, X = l.W / 2, Y = l.H * .36, tag = o.first ? 'New fish!' : o.record ? 'New record!' : '';
-  if (big) { if (tag) txt(tag, X, Y - 38, 26, '#ffce4a'); txt(f.name, X, Y + 38, f.name.length > 16 ? 25 : 31, '#fff'); txt(E.RARE[f.r] + ', ' + c.size + ' in', X, Y + 50, 20, '#fff6e6'); txt('+' + o.coins + ' coins  +' + o.xp + ' xp', X, Y + 60.5, 19, '#ffe08a'); txt('Tap to go on,', X, Y + 74, 17, '#cfeef5'); txt(S.cats.length > 1 ? 'or tap a cat to share it' : 'or tap ' + S.cats[0].name + ' to share it', X, Y + 82, 17, '#cfeef5'); }
-  else { txt(f.name + ', ' + c.size + ' in', X, Y + 23, 22, '#fff'); txt((tag ? tag + ' ' : '') + '+' + o.coins + ' coins', X, Y + 33, 18, '#ffe08a'); }
+  if (st === 'show') floats = []; if (st !== 'show' || !calm && t - catchv.t < 300) return; const { c, o, f, big } = catchv, X = l.W / 2, Y = l.H * .36, tag = c.gold ? 'Golden fish!' : o.first ? 'New fish!' : o.star ? 'New star!' : o.record ? 'New record!' : '', name = (c.gold ? 'Golden ' : '') + f.name, sts = o.stars + (o.stars > 1 ? ' stars' : ' star');
+  if (big) { if (tag) txt(tag, X, Y - 38, 26, '#ffce4a'); txt(name, X, Y + 38, name.length > 24 ? 21 : name.length > 16 ? 25 : 31, '#fff'); txt(E.RARE[f.r] + ', ' + c.size + ' in, ' + sts, X, Y + 50, 20, '#fff6e6'); txt('+' + o.coins + ' coins  +' + o.xp + ' xp', X, Y + 60.5, 19, '#ffe08a'); txt('Tap to go on,', X, Y + 74, 17, '#cfeef5'); txt(S.cats.length > 1 ? 'or tap a cat to share it' : 'or tap ' + S.cats[0].name + ' to share it', X, Y + 82, 17, '#cfeef5'); }
+  else { txt(name + ', ' + c.size + ' in', X, Y + 23, name.length > 22 ? 19 : 22, '#fff'); txt((tag ? tag + ' ' : '') + '+' + o.coins + ' coins', X, Y + 33, 18, '#ffe08a'); }
 }
 const LEAP = 1250; let leap = null, leapNext = 6000;
 const leapAt = t => { const k = clamp((t - leap.t) / LEAP, 0, 1); return [leap.x + leap.d * (k * 28 - 14), leap.y + 4 - Math.sin(k * Math.PI) * 30]; };
@@ -738,13 +832,45 @@ function duck(baby, f) {
   else { const B = ['#43293a', '#6f4638', '#a4754c', '#d8b07c', '#f2dcae']; lump(1.9, 7.4 - f, 2.4, 1.6, B, .1); lump(8.2, 9, 7.6, 3.9, B); lump(13.4, 8.4, 3, 3.6, B, .06); lump(14.8, 5.6, 1.9, 3.6, B); lump(15.8, 3.2, 3, 2.7, B, .04); lump(7.4, 8, 4.8, 2.4, ['#34222f', '#5a3a35', '#8a6044', '#bd9464', '#e2c492']); for (const [x, y] of [[4, 9], [6, 10], [8, 9], [10, 10], [5, 7], [9, 7]]) s.set(x, y, tint('#4f3236')); s.set(6, 10, tint('#4a78b8')); s.set(7, 10, tint('#7fb0dc')); s.set(5, 10, tint('#e9e2d4')); s.set(16, 2, tint('#2a1830')); s.set(17, 2, tint('#4a2f36')); for (const [x, y, k] of [[18, 3, '#e8a04c'], [19, 3, '#cf7f38'], [18, 4, '#c26f34'], [20, 4, '#a8582f'], [19, 4, '#cf7f38']]) s.set(x, y, tint(k)); }
   for (let y = 0; y < 5; y++) for (let x = 0; x < w; x++) { const v = s.at(x, d - 1 - y * 2); if (v && dith(x + y, y) < .62 - y * .12) s.set(x + (y & 1), d + y, HUE[phase()].shade); } const c = s.done(); made.set(key, c); return c;
 }
+// Visitors that come to stay: a heron in the shallows, a kingfisher on the post, an otter drifting by.
+function lumpy(key, w, h, build) {
+  key += phase(); if (made.has(key)) return made.get(key); const s = sheet(w, h);
+  const lump = (cx, cy, rx, ry, q, bias) => { q = q.map(tint); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const u = (x + .5 - cx) / rx, v = (y + .5 - cy) / ry; if (u * u + v * v < 1) s.set(x, y, ramp(x, y, .5 - u * .16 - v * .46 + (bias || 0), q)); } };
+  build(lump, (x, y, k, n) => { for (let i = 0; i < (n || 1); i++) s.set(x + i, y, tint(k)); }); const c = s.done(); made.set(key, c); return c;
+}
+const heron = f => lumpy('heron' + f, 20, 30, (lump, px) => {
+  const G = ['#3f4a5e', '#64748a', '#8fa0b4', '#bccad6', '#e6eef2'], hx = 11.8 + f * 2.4, hy = 5.4 + f * 4;
+  for (const x of [6, 9]) for (let y = 18; y < 29; y++) px(x, y, y > 26 ? '#5f5436' : '#a8935a'); lump(2.4, 16.4, 2.4, 1.3, G, -.12); lump(7.2, 15, 5.6, 3.7, G); lump(6, 15.8, 3.8, 2.2, ['#2f3a4e', '#4a5a72', '#6f8098', '#93a4b8']);
+  lump(10.8 + f * .6, 12 + f * .4, 1.6, 2.8, G, .1); lump(11.2 + f * 1.5, 8.8 + f * 2, 1.4, 2.6, G, .16); lump(hx, hy, 2.4, 2, ['#8fa0b4', '#d6e0e6', '#ffffff', '#ffffff']);
+  px(Math.round(hx) - 4, Math.round(hy) - 1, '#2a3040', 3); px(Math.round(hx) - 5, Math.round(hy), '#2a3040', 2); px(Math.round(hx), Math.round(hy) - 1, '#2a1830'); px(Math.round(hx) + 2, Math.round(hy), '#f0b53c', 3); px(Math.round(hx) + 5, Math.round(hy) + (f ? 1 : 0), '#c98a2c', 2);
+});
+const otter = f => lumpy('otter' + f, 23, 10, (lump, px) => {
+  const B = ['#3a2622', '#5c3d30', '#84593f', '#a87a54', '#c9a074'], N = ['#a8845c', '#d9b98a', '#f2dcb4'];
+  lump(2.6, 6.2 - f, 2.8, 1.2, B); lump(10, 5.6, 7.6, 2.6, B); lump(10.6, 4.7, 4.8, 1.4, N); lump(17.8, 4.4, 2.8, 2.6, B, .05); lump(19.3, 5.1, 1.6, 1.3, N);
+  px(18, 3, '#1c1020'); px(20, 4, '#1c1020'); px(16, 1, B[1]); px(18, 1, B[1]); px(9, 3 - f, B[3], 2); px(13, 3 - f, B[3], 2);
+});
+ART.king = `
+..jjj...
+kkjujj..
+..wjjuJ.
+..ttjjJ.
+..tttjJJ
+...ttJ.J
+...k.k..`;
+function pals(t) {
+  const P = S.pals, { W, sea, mid, dock } = l, G = HUE[phase()].glit;
+  if (P.heron) { const peck = !calm && Math.floor(t / 1000) % 19 === 0 ? 1 : 0; p.drawImage(heron(peck), 9, dock - 31); for (const x of [14, 18]) if (calm || Math.floor(t / 500 + x) % 3) dot(x - 2, dock - 3, G[1], 5); }
+  if (P.king) { const hop = !calm && Math.floor(t / 260) % 31 === 0 ? 1 : 0; p.drawImage(sprite('king', ART.king), mid + 36, dock - 19 - hop); }
+  if (P.otter) { const lap = (t / 1000 + 50) % 110 / 50, way = Math.floor((t / 1000 + 50) / 110) % 2, k = calm ? .72 : lap; if (k < 1) { const c = otter(calm ? 0 : Math.floor(t / 600) % 2), x = Math.round(lerp(-26, W + 8, way ? 1 - k : k)), y = sea + 44 + (calm ? 0 : Math.round(Math.sin(t / 500))); p.save(); if (way) { p.translate(x + 23, 0); p.scale(-1, 1); p.drawImage(c, 0, y); } else p.drawImage(c, x, y); p.restore(); for (let q = 0; q < 21; q++) if (q % 4 !== Math.floor(t / 280) % 4) dot(x + 1 + q, y + 9, G[1]); } }
+}
 // Life around the pond: ducks, birds, butterflies, falling leaves and shooting stars.
 function critters(t) {
   if (calm) return; const ph = phase(), { W, sea } = l;
-  if (ph !== 'n') { const k = (t / 1000 + 20) % 58 / 34, way = Math.floor((t / 1000 + 20) / 58) % 2; if (k < 1) for (let i = 0; i < 4; i++) { const c = duck(i ? 1 : 0, Math.floor(t / 420 + i) % 5 ? 0 : 1), a = lerp(-22, W + 58, k) - (i ? 2 + i * 12 : 0), x = Math.round(way ? W - a : a), y = sea + 17 + (i ? 6 : 0) + Math.round(Math.sin(t / 380 + i) * .7); p.save(); if (way) { p.translate(x, 0); p.scale(-1, 1); p.drawImage(c, 0, y); } else p.drawImage(c, x, y); p.restore(); const wl = y + c.height - 5; for (let q = 0; q < (i ? 7 : 13); q++) if (q % 3 !== Math.floor(t / 260) % 3) dot(way ? x + q : x - q, wl + Math.floor(q / 4), HUE[ph].glit[1]); }
+  if (ph !== 'n') { const k = (t / 1000 + 20) % 58 / 34, way = Math.floor((t / 1000 + 20) / 58) % 2; if (k < 1 && S.spot !== 4) for (let i = 0; i < 4; i++) { const c = duck(i ? 1 : 0, Math.floor(t / 420 + i) % 5 ? 0 : 1), a = lerp(-22, W + 58, k) - (i ? 2 + i * 12 : 0), x = Math.round(way ? W - a : a), y = sea + 17 + (i ? 6 : 0) + Math.round(Math.sin(t / 380 + i) * .7); p.save(); if (way) { p.translate(x, 0); p.scale(-1, 1); p.drawImage(c, 0, y); } else p.drawImage(c, x, y); p.restore(); const wl = y + c.height - 5; for (let q = 0; q < (i ? 7 : 13); q++) if (q % 3 !== Math.floor(t / 260) % 3) dot(way ? x + q : x - q, wl + Math.floor(q / 4), HUE[ph].glit[1]); }
     const b = (t / 1000 + 9) % 41 / 15; if (b < 1) for (let i = 0; i < 5; i++) { const x = Math.round(lerp(W + 10, -40, b) + Math.abs(i - 2) * 6), y = Math.round(sea * .26 + i * 4 + Math.sin(b * 9) * 2), f = Math.floor(t / 150 + i) % 4 < 2, c = ph === 'd' ? '#4a6f94' : '#5a4a78'; dot(x - 2, y - (f ? 1 : 0), c, 2); dot(x + 1, y - (f ? 1 : 0), c, 2); dot(x, y, c); } }
-  if (ph === 'd') for (let i = 0; i < 2; i++) { const a = t / 2100 + i * 3.1, x = Math.round(W * (i ? .8 : .2) + Math.sin(a) * 17 + Math.sin(a * 2.7) * 5), y = Math.round(sea + 38 + i * 24 + Math.cos(a * 1.6) * 11), w = Math.floor(t / 110 + i) % 2, c = i ? '#ffd45c' : '#ff9dbd'; dot(x, y, '#3a2032', 1, 3); dot(x - 1 - (w ? 1 : 0), y - 1, c, w ? 2 : 1, 2); dot(x + 1, y - 1, c, w ? 2 : 1, 2); dot(x - 1, y + 1, c); dot(x + 1, y + 1, c); }
-  if (S.spot < 2) for (let i = 0; i < 3; i++) { const k = (t / 13000 + i / 3) % 1, x = Math.round(W * (.98 - k * .5) + Math.sin(k * 20 + i) * 6), y = Math.round(sea - 24 + k * 92); if (k < .95) dot(x, y, tint(['#f3ae4a', '#dc7a36', '#e6cf62'][i]), Math.floor(t / 200 + i) % 2 ? 2 : 1, Math.floor(t / 200 + i) % 2 ? 1 : 2); }
+  if (S.spot === 4 && ph !== 'n') for (let i = 0; i < 3; i++) { const a = t / 2600 + i * 2.1, x = Math.round(W * (.3 + i * .22) + Math.sin(a) * 22), y = Math.round(sea * (.34 + i * .13) + Math.sin(a * 1.7) * 6), f = Math.floor(t / 210 + i) % 4; dot(x - 3, y - (f < 2 ? 1 : 0), '#ffffff', 3); dot(x + 1, y - (f < 2 ? 1 : 0), '#ffffff', 3); dot(x, y, '#ffffff'); dot(x, y + 1, '#c9d6e0'); dot(x - 4, y - (f < 2 ? 1 : 0), '#4a5a70'); dot(x + 4, y - (f < 2 ? 1 : 0), '#4a5a70'); }
+  if (ph === 'd' && S.spot < 4) for (let i = 0; i < 2; i++) { const a = t / 2100 + i * 3.1, x = Math.round(W * (i ? .8 : .2) + Math.sin(a) * 17 + Math.sin(a * 2.7) * 5), y = Math.round(sea + 38 + i * 24 + Math.cos(a * 1.6) * 11), w = Math.floor(t / 110 + i) % 2, c = i ? '#ffd45c' : '#ff9dbd'; dot(x, y, '#3a2032', 1, 3); dot(x - 1 - (w ? 1 : 0), y - 1, c, w ? 2 : 1, 2); dot(x + 1, y - 1, c, w ? 2 : 1, 2); dot(x - 1, y + 1, c); dot(x + 1, y + 1, c); }
+  if (S.spot < 2 || S.spot === 3) for (let i = 0; i < 3; i++) { const k = (t / 13000 + i / 3) % 1, x = Math.round(W * (.98 - k * .5) + Math.sin(k * 20 + i) * 6), y = Math.round(sea - 24 + k * 92); if (k < .95) dot(x, y, tint(['#f3ae4a', '#dc7a36', '#e6cf62'][i]), Math.floor(t / 200 + i) % 2 ? 2 : 1, Math.floor(t / 200 + i) % 2 ? 1 : 2); }
   if (ph === 'n') { const k = t / 1000 % 27; if (k < .7) for (let i = 0; i < 9; i++) dot(W * .25 + k * 80 - i * 2, 9 + k * 24 - i * .6, i < 3 ? '#ffffff' : '#8fa6d6'); }
 }
 function draw(t) {
@@ -752,15 +878,19 @@ function draw(t) {
   for (let i = 0; i < 4; i++) { const w = [34, 22, 28, 18][i], a = Math.floor((calm ? 0 : t / 900 * (1 + i % 2 * .5)) + i * W * .31) % (W + 50) - 40, b = [12, 24, 7, 31][i]; for (let q = 0; q < w; q++) { const h = Math.round(3 * Math.sin(q / w * Math.PI) + Math.abs(Math.sin(q * .9)) * 2); dot(a + q, b - h, P.cloud[0]); if (h > 0) dot(a + q, b - h + 1, P.cloud[1], 1, h); dot(a + q, b + 1, P.cloud[2]); } }
   p.drawImage(landC, 0, 0);
   if (S.spot === 1 && !calm) for (let i = 0; i < 5; i++) { const k = (t / 5200 + i / 5) % 1; if (k < .85) dot(l.mid + 3 + k * 9 + Math.sin(k * 7) * 2, sea - 22 - k * 17, P.cloud[k < .5 ? 0 : 1], k < .3 ? 2 : 3, 2); }
+  if (S.spot === 3 && !calm) for (let i = 0; i < 6; i++) { const k = (t / 700 + i / 6) % 1; dot(l.mid - 9 + Math.sin(i * 2.2) * 7, sea + 1 + k * 3, P.glit[i % 2], 2); }
+  if (S.spot === 4) { const bx = l.mid + 26, by = sea + 2 + (calm ? 0 : Math.round(Math.sin(t / 900) * .8)); p.drawImage(boat(), bx, by - 21); for (let q = 0; q < 30; q++) if (q % 3 !== Math.floor(t / 300) % 3) dot(bx - 2 + q, by + 1 + (q % 2), P.glit[1]); const ux = Math.round(W * .2), uy = sea + 9 + (calm ? 0 : Math.round(Math.sin(t / 640 + 1))); dot(ux - 2, uy - 3, tint('#d8483c'), 5, 4); dot(ux - 1, uy - 5, tint('#fff6e6'), 3, 2); dot(ux, uy - 8, tint('#3a2032'), 1, 3); if (phase() !== 'd' && Math.floor(t / 900) % 2) dot(ux - 1, uy - 10, '#ffe66e', 3, 2); }
+  if (S.spot === 5 && !calm) for (let i = 0; i < 5; i++) { const k = (t / 5200 + i / 5) % 1; if (k < .85) dot(l.mid - 18 + k * 8 + Math.sin(k * 7) * 2, sea - 20 - k * 16, P.cloud[k < .5 ? 0 : 1], k < .3 ? 2 : 3, 2); }
+  if (S.spot === 5 && phase() === 'n') for (let n = 0; n < 2; n++) for (let a = 0; a < W; a++) { const T = calm ? 0 : t / 5000, cy = 12 + n * 13 + Math.sin(a * .045 + T + n * 2) * 6 + Math.sin(a * .11 - T * 1.7) * 2, tall = 9 + Math.sin(a * .08 + T * 1.3 + n) * 4, glow = .5 + .5 * Math.sin(a * .19 + T * 3 + n * 1.3); for (let b = 0; b < tall; b++) if (dith(a, b + n * 2) < (1 - b / tall) * (.35 + glow * .5)) dot(a, Math.round(cy + b), b < 2 ? '#d8ffe6' : n ? (b > tall * .55 ? '#8a6ad8' : '#6ad8b0') : (b > tall * .6 ? '#3fa0a8' : '#7af0a0')); }
   if (S.spot === 2 && phase() !== 'd' && Math.sin(t / 700) > .3) { for (let i = 0; i < 20; i++) for (const m of [-1, 1]) for (let q = -Math.floor(i / 6); q <= i / 6; q++) if (dith(i + 40, q + 40) < .8 - i * .035) dot(l.mid + 41 + m * (4 + i), sea - 36 + q, '#fff0a8'); }
   for (let i = 0; i < 34; i++) { const k = i * 61.8 % 100 / 100, b = sea + 4 + k * (dock - sea - 6), s = calm ? i % 2 ? 1 : 0 : Math.sin(t / 800 + i * 1.9); if (s < .1) continue; dot(((i * 137.5 % 100) / 100 * W + (calm ? 0 : t / 1500 * (1 + k))) % (W + 12) - 10, b, P.wave[i % 3 ? 0 : 1], Math.round((2 + k * 8) * Math.min(1, s + .3))); }
   shoal.forEach(f => shadow(f, t));
   rings = rings.filter(r => t - r.t < 900); for (const r of rings) { const k = Math.max(0, t - r.t) / 900; for (const q of [1, .55]) { const w = r.r * k * q * .55; if (w > 1.5 && k < .85) oval(r.x, r.y + 1, w, w * .4, k < .5 ? P.glit[0] : P.wave[0], k > .3); } }
   // Now and then a fish jumps. Tap it in the air to catch it.
-  if (!calm && !leap && t > leapNext && st !== 'show' && st !== 'fight') { leap = { t, x: W * (.2 + R() * .6), y: lerp(sea + 26, low - 14, R()), c: E.roll(S.spot, phase(), 1, R, true), d: R() < .5 ? -1 : 1 }; ring(leap.x - leap.d * 14, leap.y, 22); }
+  if (!calm && !leap && t > leapNext && st !== 'show' && st !== 'fight') { leap = { t, x: W * (.2 + R() * .6), y: lerp(sea + 26, low - 14, R()), c: E.roll(S.spot, phase(), 1, R, true, E.stat(S, 'hook')), d: R() < .5 ? -1 : 1 }; ring(leap.x - leap.d * 14, leap.y, 22); }
   if (leap) { const k = (t - leap.t) / LEAP, q = leapAt(t); if (k >= 1) { ring(leap.x + leap.d * 14, leap.y, 26); play('drop', .12); leap = null; leapNext = t + 9000 + R() * 12000; } else { const c = pic(leap.c.id, 21); p.save(); p.beginPath(); p.rect(0, 0, W, Math.round(leap.y + 2)); p.clip(); p.translate(Math.round(q[0]), Math.round(q[1])); p.scale(-leap.d, 1); p.rotate(lerp(.8, -.8, k)); p.drawImage(c, -Math.round(c.width / 2), -Math.round(c.height / 2)); p.restore(); for (let i = 0; i < 4; i++) if (k < .4) dot(leap.x - leap.d * 14 + (i - 1.5) * 4 * (1 + k * 2), leap.y - Math.sin(k * 2.5 * Math.PI) * (5 + i % 2 * 4), P.glit[0]); if (Math.floor(t / 90) % 3 === 0) spark(q[0] + 9, q[1] - 7, 1, '#ffffff'); } }
-  pads(t); if (phase() === 'n') for (let i = 0; i < 10; i++) if (calm || Math.sin(t / 700 + i * 1.7) > .1) dot(i * 41 % 100 / 100 * W + Math.cos(t / 2600 + i * 2.2) * 9, sea + 8 + i * 67 % 100 / 100 * (low - sea) + Math.sin(t / 2000 + i) * 6, i % 3 ? '#e9ff8a' : '#fffbd0');
-  critters(t); idle(t); const line = rod(t); me(t); pail(); S.cats.forEach((_, i) => catPic(t, i)); bobber(t, line); lamp(t); extras(t);
+  pads(t); if (phase() === 'n' && S.spot < 4) for (let i = 0; i < 10; i++) if (calm || Math.sin(t / 700 + i * 1.7) > .1) dot(i * 41 % 100 / 100 * W + Math.cos(t / 2600 + i * 2.2) * 9, sea + 8 + i * 67 % 100 / 100 * (low - sea) + Math.sin(t / 2000 + i) * 6, i % 3 ? '#e9ff8a' : '#fffbd0');
+  critters(t); pals(t); idle(t); const line = rod(t); me(t); pail(); S.cats.forEach((_, i) => catPic(t, i)); bobber(t, line); lamp(t); extras(t);
   hops = hops.filter(h => t - h.t < 750); for (const h of hops) { const k = Math.max(0, t - h.t) / 750, c = pic(h.id, 21); p.save(); p.translate(Math.round(lerp(h.x, l.pail[0], k)), Math.round(lerp(h.y, l.pail[1] - 6, k) - Math.sin(k * Math.PI) * 36)); p.rotate(Math.floor(k * 8) * Math.PI / 4); p.drawImage(c, -c.width / 2, -c.height / 2); p.restore(); } floats = floats.filter(f => t - f.t < 1900);
   if (st === 'fight') fightUI(); if (st === 'show') showUI(t);
   g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; g.drawImage(scene, 0, 0, scene.width * zoom, scene.height * zoom); g.setTransform(dpr, 0, 0, dpr, 0, 0); words(t);
@@ -775,6 +905,14 @@ function draw(t) {
 let sayT = 0;
 function say(s, ms) { clearTimeout(sayT); $('say').textContent = s; $('say').hidden = false; if (ms) sayT = setTimeout(hush, ms); }
 const hush = () => { clearTimeout(sayT); $('say').hidden = true; };
+// Requests change at midnight. Gives today's date, with the board made ready for it.
+function daily() { const d = today(); if (E.refresh(S, d)) { keep(); mark(); } return d; }
+const mark = () => { const B = S.board; $('goalsBtn').classList.toggle('new', !!B && !B.set && !B.seen); };
+const inbox = []; let telling = false;
+function tell(news) {
+  if (!news || !news.length) return; inbox.push(...news); keep(); hud(); if (telling) return; telling = true;
+  (function next() { const n = inbox.shift(); if (!n) { telling = false; return; } chime(n.k === 'pal' ? [392, 523, 659, 784, 1047] : n.k === 'badge' || n.k === 'set' ? [523, 784, 1047] : [659, 880]); say(n.k === 'level' && E.SPOTS.find(s => s.need === n.l) ? n.text + ' ' + E.SPOTS.find(s => s.need === n.l).name + ' is open. Find it on the map.' : n.text, 3400); setTimeout(next, 3600); })();
+}
 function hud() {
   const v = E.level(S.xp); $('spot').textContent = E.SPOTS[S.spot].name; $('lvn').textContent = 'Level ' + v.l; $('bar').firstChild.style.width = v.into / v.of * 100 + '%'; $('cn').textContent = S.coins.toLocaleString();
   $('relax').lastChild.textContent = S.relax ? 'Stop' : 'Relax'; $('relax').setAttribute('aria-pressed', S.relax); $('creel').lastChild.textContent = S.creel.length ? S.creel.length + '/' + E.stat(S, 'creel') : 'Creel';
@@ -789,7 +927,9 @@ function creel(title) {
     { sell: () => { const v = E.empty(S); chime([784, 988, 1175]); keep(); hud(); shut(); say('Sold for ' + v + ' coins.', 1900); }, shut });
 }
 function shop() {
-  card(`<h2>Tackle shop</h2><p><span class="coin"></span> ${S.coins.toLocaleString()} coins</p>${Object.entries(E.SHOP).map(([k, v]) => { const n = S.up[k], c = E.PRICE[n]; return `<div class="item"><div>${v.name}<small>${v.what}</small><span class="pips">${E.PRICE.map((_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span></div>${c === undefined ? '<span>Best</span>' : `<button class="pri" data-k="${k}" ${S.coins < c ? 'disabled' : ''}><span class="coin"></span>${c}</button>`}</div>`; }).join('')}<button class="sec" id="shut">Back to the water</button>`, { shut });
+  const left = S.lucky > 0 ? Math.ceil(S.lucky / 60) + ' lucky minutes left. ' : '';
+  card(`<h2>Tackle shop</h2><p><span class="coin"></span> ${S.coins.toLocaleString()} coins</p>${Object.entries(E.SHOP).map(([k, v]) => { const n = S.up[k], c = v.cost[n]; return `<div class="item"><div>${v.name}<small>${v.what}</small><span class="pips">${v.cost.map((_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span></div>${c === undefined ? '<span>Best</span>' : `<button class="pri" data-k="${k}" ${S.coins < c ? 'disabled' : ''}><span class="coin"></span>${c.toLocaleString()}</button>`}</div>`; }).join('')}
+  <div class="item"><div>Lucky bait<small>${left}Ten minutes of fishing by hand with three times the golden fish.</small></div><button class="pri" id="lure" ${S.coins < E.LUCKY_BAIT ? 'disabled' : ''}><span class="coin"></span>${E.LUCKY_BAIT.toLocaleString()}</button></div><button class="sec" id="shut">Back to the water</button>`, { shut, lure: () => { if (E.lure(S)) { chime([659, 880, 1175]); keep(); hud(); shop(); } } });
   $('card').querySelectorAll('[data-k]').forEach(e => { e.onclick = () => { if (E.buy(S, e.dataset.k)) { chime([659, 880]); keep(); hud(); shop(); } }; });
 }
 // Dressing up. Previews are always drawn in daylight, so the colors are true.
@@ -797,18 +937,18 @@ const byDay = f => { const was = force; force = 'd'; try { return f(); } finally
 const show = (c, src, x, y) => { const q = c.getContext('2d'); q.clearRect(0, 0, c.width, c.height); q.drawImage(src, x, y); }, chooser = k => `<div class="step"><button class="sec" data-k="${k}" data-d="-1" aria-label="Previous">&lt;</button><span id="n-${k}"></span><button class="sec" data-k="${k}" data-d="1" aria-label="Next">&gt;</button></div>`;
 const dots = (k, list, on) => `<div class="dots">${list.map((c, i) => `<button data-c="${k}" data-i="${i}" aria-label="Color ${i + 1}" aria-pressed="${i === on}" style="background:${c || 'repeating-linear-gradient(45deg,#fff3d6 0 5px,#d9b98a 5px 10px)'}"></button>`).join('')}</div>`;
 // Wires up arrows and color buttons to change one saved look, without redrawing the whole card.
-function dress(o, lists, redraw) {
+function dress(o, lists, redraw, may) {
   const names = () => { for (const k in lists) if ($('n-' + k)) $('n-' + k).textContent = lists[k][o[k]]; $('card').querySelectorAll('[data-c]').forEach(e => e.setAttribute('aria-pressed', +e.dataset.i === o[e.dataset.c])); };
-  $('card').querySelectorAll('[data-d]').forEach(e => { e.onclick = () => { const k = e.dataset.k, n = lists[k].length; o[k] = (o[k] + +e.dataset.d + n) % n; keep(); names(); redraw(); }; }); $('card').querySelectorAll('[data-c]').forEach(e => { e.onclick = () => { o[e.dataset.c] = +e.dataset.i; keep(); names(); redraw(); }; });
+  $('card').querySelectorAll('[data-d]').forEach(e => { e.onclick = () => { const k = e.dataset.k, n = lists[k].length; do o[k] = (o[k] + +e.dataset.d + n) % n; while (may && !may(k, o[k])); keep(); names(); redraw(); }; }); $('card').querySelectorAll('[data-c]').forEach(e => { e.onclick = () => { o[e.dataset.c] = +e.dataset.i; keep(); names(); redraw(); }; });
   names(); redraw(); return names;
 }
 let facing = 1;
 function wardrobe() {
   const L = S.look; card(`<h2>Your angler</h2><button id="turn" class="view" aria-label="Turn around"><canvas width="64" height="58"></canvas><span>Tap to turn</span></button>
-  <h3>Hat</h3>${chooser('hat')}${dots('hatC', OPT.hatC, L.hatC)}<h3>Hair</h3>${chooser('hair')}${dots('hairC', OPT.hairC, L.hairC)}<h3>Skin</h3>${dots('skin', OPT.skin, L.skin)}${chooser('face')}<h3>Top</h3>${chooser('top')}${dots('topC', OPT.topC, L.topC)}<h3>Pants</h3>${dots('legs', OPT.legs, L.legs)}
+  <h3>Hat</h3>${chooser('hat')}<p style="font-size:17px;margin-top:-8px">${Object.keys(PRIZE).filter(i => S.unlock[PRIZE[i]]).length} of ${Object.keys(PRIZE).length} prize hats earned. Badges unlock the rest.</p>${dots('hatC', OPT.hatC, L.hatC)}<h3>Hair</h3>${chooser('hair')}${dots('hairC', OPT.hairC, L.hairC)}<h3>Skin</h3>${dots('skin', OPT.skin, L.skin)}${chooser('face')}<h3>Top</h3>${chooser('top')}${dots('topC', OPT.topC, L.topC)}<h3>Pants</h3>${dots('legs', OPT.legs, L.legs)}
   <button class="sec" id="any">Surprise me</button><div class="row"><button class="sec" id="toCats">Cats</button><button class="pri" id="shut">Done</button></div>`, { shut, toCats: () => cattery(0) });
-  const draw = () => byDay(() => show($('turn').firstChild, angler({ br: 0, lean: 0, turn: facing, r: [14, -12], l: [6, -10], mug: 0 }, L), -3, -17)), names = dress(L, OPT, draw);
-  $('turn').onclick = () => { facing = facing === 1 ? 0 : facing ? 1 : -1; draw(); }; $('any').onclick = () => { for (const k in LOOK0) L[k] = Math.floor(R() * OPT[k].length); keep(); names(); draw(); };
+  const draw = () => byDay(() => show($('turn').firstChild, angler({ br: 0, lean: 0, turn: facing, r: [14, -12], l: [6, -10], mug: 0 }, L), -3, -17)), names = dress(L, OPT, draw, mayWear);
+  $('turn').onclick = () => { facing = facing === 1 ? 0 : facing ? 1 : -1; draw(); }; $('any').onclick = () => { for (const k in LOOK0) do L[k] = Math.floor(R() * OPT[k].length); while (!mayWear(k, L[k])); keep(); names(); draw(); };
 }
 function cattery(i) {
   i = clamp(i, 0, S.cats.length - 1); const K = S.cats[i], n = S.cats.length, pose1 = { front: 1, tail: 2, turn: 0, eye: 0, paw: 0, dip: 0, up: 0, ear: 0 };
@@ -822,20 +962,85 @@ function cattery(i) {
   $('nm').oninput = e => { K.name = e.target.value.trim() || NAMES[i]; keep(); label(); }; $('nm').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
 }
 const WHEN = { a: 'Any time', d: 'Daytime', g: 'Sunrise and sunset', n: 'Night', dg: 'Dawn to dusk', gn: 'Dusk to dawn' };
+const starRow = n => [1, 2, 3].map(i => `<i class="st${i > n ? ' off' : ''}"></i>`).join('');
 function book() {
   const got = Object.keys(S.book).length, lv = E.level(S.xp).l;
-  card(`<h2>Fish book</h2><p>${got} of ${E.FISH.length} found</p><div style="display:grid;gap:8px" id="pages">${E.SPOTS.map((s, i) => `<h3>${s.name}${lv < s.need ? ', opens at level ' + s.need : ''}</h3><div id="book">${E.FISH.filter(f => f.spot === i).map(f => { const o = S.book[f.id]; return `<div data-f="${f.id}">${o ? `<br>${f.name}<br>${o.n} caught<br>best ${o.best} in` : `<br>${E.RARE[f.r]}<br>${WHEN[f.when]}`}</div>`; }).join('')}</div>`).join('')}</div><button class="sec" id="shut">Back to the water</button>`, { shut });
-  $('card').querySelectorAll('[data-f]').forEach(e => { const id = e.dataset.f, q = pic(id, 44, S.book[id] ? '' : '#cdb487'), c = document.createElement('canvas'); c.width = 48; c.height = 32; c.style.width = '96px'; c.getContext('2d').drawImage(q, Math.floor((48 - q.width) / 2), Math.floor((32 - q.height) / 2)); e.firstChild.replaceWith(c); });
+  card(`<h2>Fish book</h2><p>${got} of ${E.FISH.length} found, ${E.starCount(S)} of ${E.FISH.length * 3} stars, ${E.goldKinds(S)} golden</p><p style="font-size:17px">Bigger fish earn more stars. The size under a fish is what its next star takes.</p><div style="display:grid;gap:8px" id="pages">${E.SPOTS.map((s, i) => `<h3>${s.name}${lv < s.need ? ', opens at level ' + s.need : ''}</h3><div id="book">${E.FISH.filter(f => f.spot === i).map(f => { const o = S.book[f.id], n = o ? E.stars(f.id, o.best) : 0; return `<div data-f="${f.id}">${o ? `<br>${f.name}<br>${starRow(n)}<small>${o.n} caught, best ${o.best} in${n < 3 ? '<br>next star ' + E.starSize(f.id, n + 1) + ' in' : ''}</small>${o.gold ? `<span class="au">Golden ${o.gold}</span>` : ''}` : `<br>${E.RARE[f.r]}<br>${WHEN[f.when]}`}</div>`; }).join('')}</div>`).join('')}</div><button class="sec" id="shut">Back to the water</button>`, { shut });
+  $('card').querySelectorAll('[data-f]').forEach(e => { const id = e.dataset.f, o = S.book[id], q = pic(id, 44, o ? '' : '#cdb487', o && o.gold), c = document.createElement('canvas'); c.width = Math.max(48, q.width); c.height = 32; c.style.width = c.width * 2 + 'px'; c.getContext('2d').drawImage(q, Math.floor((c.width - q.width) / 2), Math.floor((32 - q.height) / 2)); e.firstChild.replaceWith(c); });
+}
+function goals() {
+  daily(); const B = S.board, meter = (a, n) => `<span class="meter"><i style="width:${Math.min(100, a / n * 100)}%"></i></span>`, all = E.badges(S), won = all.filter(b => b.done).length, met = Object.keys(S.pals).length;
+  B.seen = true; mark(); keep();
+  card(`<h2>Goals</h2><h3>Today's requests</h3><div class="list">${B.list.map(q => `<div class="item${q.done ? ' done' : ''}"><div>${E.ask(q)}<small>+${q.coins.toLocaleString()} coins and some xp</small>${meter(q.have, q.n)}</div><span>${q.done ? 'Done' : q.have + '/' + q.n}</span></div>`).join('')}</div>
+  <p>${B.set ? 'All three done. Three new ones come tomorrow.' : 'Finish all three for 10 lucky minutes, when golden fish come three times as often. New requests every day.'}</p>
+  <h3>Visitors, ${met} of ${E.PALS.length}</h3><div class="list">${E.PALS.map(v => `<div class="item${S.pals[v.id] ? ' done' : ''}"><div>${S.pals[v.id] ? 'The ' + v.name : 'Someone shy'}<small>${S.pals[v.id] ? 'Has moved in for good.' : v.how + '. It is down to luck.'}</small></div><span>${S.pals[v.id] ? 'Here' : '?'}</span></div>`).join('')}</div>
+  <h3>Badges, ${won} of ${all.length}</h3><div class="list">${all.sort((a, b) => a.done - b.done).map(b => `<div class="item${b.done ? ' done' : ''}"><div>${b.name}<small>${b.what}. Prize: ${b.prize}</small>${b.done ? '' : meter(b.have, b.goal)}</div><span>${b.done ? 'Done' : b.have.toLocaleString() + '/' + b.goal.toLocaleString()}</span></div>`).join('')}</div><button class="sec" id="shut">Back to the water</button>`, { shut });
+}
+// Progress as a block of text, to keep safe or carry to another phone.
+function backup() {
+  keep(); const code = 'LP1:' + btoa(unescape(encodeURIComponent(JSON.stringify(S)))); let sure = false;
+  card(`<h2>Your progress</h2><p>This text is your whole game. Copy it somewhere safe, or paste it into Little Pond on another phone.</p><textarea id="out" readonly></textarea><button class="pri" id="copy">Copy it</button><h3>Load progress</h3><textarea id="in" placeholder="Paste a copied game here"></textarea><button class="sec" id="load">Load it</button><button class="sec" id="back">Back</button>`,
+    { back: menu, copy: () => { const o = $('out'); o.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) {} if (navigator.clipboard) navigator.clipboard.writeText(code).then(() => { $('copy').textContent = 'Copied'; }, () => {}); if (ok) $('copy').textContent = 'Copied'; },
+      load: () => { let o = null; try { const raw = $('in').value.trim(); if (raw.startsWith('LP1:')) o = JSON.parse(decodeURIComponent(escape(atob(raw.slice(4))))); } catch (e) {} if (!o || typeof o.xp !== 'number' || typeof o.book !== 'object') { $('load').textContent = 'That text is not a saved game'; sure = false; return; } if (!sure) { sure = true; $('load').textContent = 'Tap again to replace the game on this phone'; return; } try { localStorage.setItem(KEY + '-before-load', JSON.stringify(S)); localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} removeEventListener('pagehide', keep); keep = () => {}; location.reload(); } });
+  $('out').value = code;
+}
+// The world map. Places sit where they would be: the farm pond in the south, the forest lake, the coast, the creek, the far north.
+const coast = v => .74 + .05 * Math.sin(v * 8 + 1) + .025 * Math.sin(v * 21) - .09 * Math.exp(-(((v - .4) / .06) ** 2)) - .06 * Math.exp(-(((v - .8) / .055) ** 2));
+const PLACE = [[.23, .845], [.27, .5], [coast(.4) - .015, .4], [.51, .655], [coast(.8) - .03, .8], [.4, .16]];
+function mapPic(W, H) {
+  const key = 'map' + W + 'x' + H; if (made.has(key)) return made.get(key); const s = sheet(W, H), P = HUE.d, X = u => Math.round(u * W), Y = v => Math.round(v * H); let sd = 77; const Q = () => { sd = sd * 16807 % 2147483647; return sd / 2147483647; };
+  const lakes = [[.37, .165, .15, .05], [.29, .485, .16, .07], [.25, .835, .095, .042]], river = [[.47, .19], [.57, .3], [.5, .44], [.52, .6], [.6, .715], [coast(.74) + .02, .745]];
+  const inLake = (u, v, pad) => lakes.some(([a, b, c, d]) => ((u - a) / (c + pad)) ** 2 + ((v - b) / (d + pad * .6)) ** 2 < 1);
+  const near = (u, v, q, lim) => { for (let i = 1; i < q.length; i++) { const [a, b] = q[i - 1], [c, d] = q[i], k = Math.max(0, Math.min(1, ((u - a) * (c - a) + (v - b) * (d - b)) / ((c - a) ** 2 + (d - b) ** 2))); if (Math.hypot((u - a - (c - a) * k) * W, (v - b - (d - b) * k) * H) < lim) return true; } return false; };
+  const SNOW = ['#c4d6e2', '#e2eef4', '#ffffff'], GRASS = [P.leaf[2], '#6fb552', P.leaf[3], '#aadb62'], SEA = [P.sea[1], P.sea[2], P.sea[3], P.sea[4]];
+  for (let b = 0; b < H; b++) for (let a = 0; a < W; a++) {
+    const u = a / W, v = b / H, c = coast(v), wob = Math.sin(a * .31) * Math.cos(b * .23) * .5 + Math.sin(a * .07 + b * .11) * .5; let k;
+    if (u > c) k = u - c < .012 ? '#f3e2a4' : ramp(a, b, (u - c) * 3.2 + wob * .08 + .05, SEA);
+    else if (inLake(u, v, 0)) k = inLake(u, v, -.02) ? ramp(a, b, .3 + wob * .2, SEA) : P.sea[0];
+    else if (near(u, v, river, 1.6)) k = P.sea[1];
+    else if (v < .27 + Math.sin(u * 9) * .02 && dith(a, b) < (.29 - v) / .07) k = ramp(a, b, .6 + wob * .4, SNOW);
+    else k = ramp(a, b, .5 + wob * .45, GRASS);
+    s.set(a, b, k);
+  }
+  const px = (x, y, k, w, h) => { for (let j = 0; j < (h || 1); j++) for (let i = 0; i < (w || 1); i++) s.set(x + i, y + j, k); };
+  // Sea swells, mountains along the north, then trails between the places
+  for (let i = 0; i < 46; i++) { const v = Q(), u = coast(v) + .05 + Q() * .22; if (u < 1) px(X(u), Y(v), '#bff0e6', 3 + Math.floor(Q() * 3), 1); }
+  for (const [u, h] of [[.08, 15], [.2, 20], [.33, 14], [.58, 21], [.72, 15], [.86, 19], [.46, 12], [.96, 13]]) for (let y = 0; y < h; y++) for (let x = -y; x <= y; x++) { const cap = y < h * .42 + Math.sin(x * 1.3) * 1.5; s.set(X(u) + Math.round(x * .8), Y(.105) - h + y, x < 0 ? (cap ? '#ffffff' : '#a9b6c8') : cap ? '#dfe8f0' : '#7c8aa2'); }
+  for (const [i, j] of [[0, 1], [1, 3], [3, 4], [3, 2], [1, 5]]) { const [a, b] = PLACE[i], [c, d] = PLACE[j], n = Math.round(Math.hypot((c - a) * W, (d - b) * H) / 3); for (let q = 2; q < n - 1; q++) { const k = q / n, u = a + (c - a) * k + Math.sin(k * Math.PI) * .03 * (i % 2 ? 1 : -1), v = b + (d - b) * k; if (!inLake(u, v, .01)) px(X(u), Y(v), q % 2 ? '#8a6238' : '#c9a066', 1, 1); } }
+  // Woods: snowy spruce up north, pines in the middle, round trees in the farm country
+  const trees = []; for (let i = 0; i < 230; i++) { const u = Q(), v = .1 + Q() * .88; if (u > coast(v) - .03 || inLake(u, v, .025) || near(u, v, river, 4) || PLACE.some(([a, b]) => Math.hypot((u - a) * W, (v - b) * H) < 12) || v > .6 && Q() < .55 || u > .55 && v > .3 && v < .62 && Q() < .5) continue; trees.push([u, v]); }
+  for (const [u, v] of trees.sort((a, b) => a[1] - b[1])) { const x = X(u), y = Y(v), cold = v < .27;
+    if (v < .62) { px(x, y, '#5a3a34'); for (let j = 0; j < 5; j++) { const w = j < 1 ? 0 : j < 3 ? 1 : 2; for (let q = -w; q <= w; q++) s.set(x + q, y - 5 + j, cold && j % 2 === 0 && q <= 0 ? '#ffffff' : q < 0 ? P.leaf[2] : j === 4 ? P.leaf[0] : P.leaf[1]); } }
+    else { px(x, y, '#5a3a34'); px(x - 1, y - 3, P.leaf[2], 3, 3); px(x, y - 4, P.leaf[3], 2, 1); px(x - 2, y - 2, P.leaf[3], 1, 2); px(x + 2, y - 2, P.leaf[1], 1, 2); px(x + 1, y - 1, P.leaf[1]); } }
+  // Landmarks: barn, cabin, lighthouse, mill, harbor town, red hut
+  const house = (x, y, w, h, wall, roof) => { px(x, y - h, wall, w, h); for (let j = 0; j < Math.ceil(w / 2); j++) px(x - 1 + j, y - h - 1 - j, roof, w + 2 - j * 2, 1); px(x + 1, y - 2, '#3a2032', 1, 2); }, at = i => [X(PLACE[i][0]), Y(PLACE[i][1])];
+  let [x, y] = at(0); house(x - 13, y - 2, 7, 5, '#bf4a40', '#5c5164'); px(x - 11, y - 5, '#fff3d6', 3, 1); for (let q = 0; q < 3; q++) { px(x + 9 + q * 4, y - 9, '#e6cf62', 3, 1); px(x + 9 + q * 4, y - 7, '#e6cf62', 3, 1); }
+  [x, y] = at(1); house(x + 9, y - 10, 6, 4, '#99683f', '#44604a'); [x, y] = at(2); for (let j = 0; j < 9; j++) px(x + 5, y - 15 + j, j % 4 < 2 ? '#fff6e6' : '#d8483c', 3, 1); px(x + 5, y - 17, '#ffe66e', 3, 2); px(x + 6, y - 18, '#5c5164'); px(x + 3, y - 6, '#9a9aa6', 7, 2);
+  [x, y] = at(3); house(x - 12, y - 4, 6, 4, '#99683f', '#5c5164'); for (const [q, w] of [[0, -3], [0, 3], [-3, 0], [3, 0], [-2, -2], [2, 2], [-2, 2], [2, -2]]) px(x - 3 + q, y - 5 + w, '#6f4534'); px(x - 3, y - 5, '#c7925a');
+  [x, y] = at(4); house(x - 14, y - 5, 5, 4, '#f0e2cc', '#bf4a40'); house(x - 8, y - 9, 5, 4, '#86acc8', '#5c5164'); house(x - 4, y - 3, 4, 3, '#e6b85a', '#44604a'); px(x + 13, y + 4, '#a8323a', 8, 2); px(x + 14, y + 3, '#fff6e6', 6, 1); px(x + 16, y - 2, '#4a2f3a', 1, 5); px(x + 17, y - 1, '#f0e2cc', 2, 2);
+  [x, y] = at(5); house(x + 12, y - 12, 5, 3, '#bf4a40', '#ffffff');
+  const fl = [[.2, .83], [.28, .845], [.24, .822]]; for (const [u, v] of fl) { px(X(u), Y(v), P.leaf[3], 3, 1); px(X(u) + 1, Y(v) - 1, '#ff9dbd'); }
+  // A marker ring at every place
+  PLACE.forEach(([u, v]) => { const cx = X(u), cy = Y(v); for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { const d = Math.hypot(i, j); if (d < 3.6) s.set(cx + i, cy + j, d > 2.5 ? '#2a1630' : d > 1.4 ? '#fff6e6' : '#df4f3a'); } });
+  const c = s.done(); made.set(key, c); return c;
+}
+function go(i) { S.spot = i; reel(); st = 'idle'; shoal = []; keep(); hud(); shut(); }
+function map() {
+  const lv = E.level(S.xp).l;
+  card(`<h2>Map</h2><div id="map"><canvas></canvas>${E.SPOTS.map((s, i) => `<button class="pin ${i === S.spot ? 'pri' : lv < s.need ? 'shut' : 'sec'}" data-s="${i}">${s.name}${lv < s.need ? `<small>level ${s.need}</small>` : i === S.spot ? '<small>you are here</small>' : ''}</button>`).join('')}</div><p id="mapSay">Tap a place to go there.</p><button class="sec" id="shut">Back to the water</button>`, { shut });
+  const box = $('map'), w = Math.max(100, Math.floor(box.clientWidth / 2)), h = Math.round(w * 1.2), c = box.firstChild; box.style.width = w * 2 + 'px'; c.width = w; c.height = h; c.getContext('2d').drawImage(mapPic(w, h), 0, 0);
+  box.querySelectorAll('.pin').forEach(e => { const i = +e.dataset.s, [u, v] = PLACE[i]; e.style.left = clamp(Math.round(u * w) * 2, 52, w * 2 - 52) + 'px'; e.style.top = Math.round(v * h) * 2 + 10 + 'px'; e.onclick = () => { if (lv < E.SPOTS[i].need) $('mapSay').textContent = E.SPOTS[i].name + ' opens at level ' + E.SPOTS[i].need + '. You are level ' + lv + '.'; else if (i === S.spot) shut(); else go(i); }; });
 }
 function menu() {
   const lv = E.level(S.xp).l, o = v => v ? 'on' : 'off';
-  card(`<h2>Little Pond</h2>${E.SPOTS.map((s, i) => `<button class="${i === S.spot ? 'pri' : 'sec'}" data-s="${i}" ${lv < s.need ? 'disabled' : ''}>${s.name}${lv < s.need ? ', level ' + s.need : i === S.spot ? ', you are here' : ''}</button>`).join('')}
-  <div class="row"><button class="sec" id="m1">Your angler</button><button class="sec" id="m2">Your cats</button></div><div class="row"><button class="sec" id="a1">Sound ${o(S.sound)}</button><button class="sec" id="a2">Nature ${o(S.nature)}</button></div><button class="sec" id="a3">Animations ${o(!calm)}</button>
-  <p>Shadows that sparkle are rare fish. Tap a jumping fish to grab it. Tap a cat to pet it, the pail to feed one, or the angler to change clothes. Different fish come out in the day, at sunrise and sunset, and at night.</p><p class="by">Nature sounds from freesound.org, trimmed: Adam_N, Elfman-Rox, urupin and adneonlux (CC0), Julien Nicolas and reinsamba (<a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>). Meows: telesik and dobroide (CC BY 3.0), peridactyloptrix (CC0).</p><button class="sec" id="shut">Back to the water</button>`,
-    { m1: wardrobe, m2: () => cattery(0), a1: () => { S.sound = !S.sound; keep(); menu(); }, a2: () => { S.nature = !S.nature; keep(); menu(); }, a3: () => { S.motion = calm; setCalm(); keep(); menu(); }, shut });
-  $('card').querySelectorAll('[data-s]').forEach(e => { e.onclick = () => { S.spot = +e.dataset.s; reel(); st = 'idle'; shoal = []; keep(); hud(); shut(); }; });
+  card(`<h2>Little Pond</h2><button class="pri" id="m0">Map: go somewhere else</button>
+  <div class="row"><button class="sec" id="m1">Your angler</button><button class="sec" id="m2">Your cats</button></div><div class="row"><button class="sec" id="a1">Sound ${o(S.sound)}</button><button class="sec" id="a2">Nature ${o(S.nature)}</button></div><div class="row"><button class="sec" id="a3">Animations ${o(!calm)}</button><button class="sec" id="a4">Back up</button></div>${window.PREVIEW ? '<button class="sec" id="a5">Preview only: load a finished game</button>' : ''}
+  <p>Tap the place name at the top to open the map. Shadows that sparkle are rare fish. Tap a jumping fish to grab it. Tap a cat to pet it, the pail to feed one, or the angler to change clothes. Different fish come out in the day, at sunrise and sunset, and at night. Golden shadows are golden fish, and they only bite for you.</p><p class="by">Nature sounds from freesound.org, trimmed: Adam_N, Elfman-Rox, urupin and adneonlux (CC0), Julien Nicolas and reinsamba (<a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>). Meows: telesik and dobroide (CC BY 3.0), peridactyloptrix (CC0).</p><button class="sec" id="shut">Back to the water</button>`,
+    { m0: map, m1: wardrobe, m2: () => cattery(0), a1: () => { S.sound = !S.sound; keep(); menu(); }, a2: () => { S.nature = !S.nature; keep(); menu(); }, a3: () => { S.motion = calm; setCalm(); keep(); menu(); }, a4: backup, shut,
+      a5: () => { const o = E.fresh(); o.xp = 150000; o.coins = 30000; o.told = true; o.up = { rod: 5, float: 5, bait: 5, creel: 5, hook: 0, charm: 0 }; for (const f of E.FISH) if (f.spot < 3) o.book[f.id] = { n: 30 + Math.floor(R() * 60), best: E.roll(f.spot, f.when === 'a' ? 'd' : f.when[0], 1, () => .5 + R() * .3).size, gold: 0 }; o.cats = S.cats; o.look = S.look; try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} removeEventListener('pagehide', keep); keep = () => {}; location.reload(); } });
 }
-for (const [id, f] of [['menuBtn', menu], ['creel', () => creel()], ['shop', shop], ['bookBtn', book]]) $(id).onclick = () => { wake(); if (!busy()) f(); };
+$('spot').onclick = () => { wake(); if (!busy()) map(); };
+for (const [id, f] of [['menuBtn', menu], ['creel', () => creel()], ['shop', shop], ['bookBtn', book], ['goalsBtn', goals]]) $(id).onclick = () => { wake(); if (!busy()) f(); };
 $('relax').onclick = () => { wake(); if (busy()) return; if (st === 'show') st = 'idle'; reel(); S.relax = !S.relax; auto = null; keep(); hud(); if (S.relax) E.room(S) > 0 ? say('Kick back and watch. Fish keep coming, even with the game closed.', 3200) : creel(); else hush(); };
 cv.addEventListener('pointerdown', e => { const r = cv.getBoundingClientRect(); if (l) press((e.clientX - r.left) / l.k, (e.clientY - r.top) / l.k); });
 for (const n of ['pointerup', 'pointercancel', 'blur']) addEventListener(n, () => { hold = false; });
@@ -843,13 +1048,20 @@ addEventListener('keydown', e => { if (e.code === 'Space' && !e.repeat && $('vei
 cv.addEventListener('pointermove', e => { if (!e.buttons || !l || st === 'fight' || st === 'bite' || st === 'show') return; const r = cv.getBoundingClientRect(), t = now(); const i = catAt((e.clientX - r.left) / l.k, (e.clientY - r.top) / l.k); if (i >= 0 && (!hearts.length || t - hearts[hearts.length - 1].t > 260)) petCat(i); });
 cv.addEventListener('contextmenu', e => e.preventDefault());
 // Fish caught while the game was closed or hidden.
-function back() { const n = E.away(S, Date.now(), hourAt, R).length; keep(); hud(); if (n) creel(n === 1 ? 'A fish came by' : n + ' fish came by'); }
+function back() { const got = E.away(S, Date.now(), hourAt, R).filter(Boolean), d = daily(), news = []; for (const c of got) news.push(...E.note(S, { k: 'catch', id: c.id, size: c.size, spot: S.spot, relax: true }, d, R)); keep(); hud(); if (got.length) creel(got.length === 1 ? 'A fish came by' : got.length + ' fish came by'); tell(news); }
 document.addEventListener('visibilitychange', () => { if (document.hidden) keep(); else { last = now(); if (st === 'bite' || st === 'fight') { mine = null; reel(); } back(); } }); addEventListener('pagehide', keep);
-hud(); back(); if (!S.told) { S.told = true; say('Tap the water near a shadow to cast. When the bobber goes under, tap again.', 9000); }
+hud(); back(); mark();
+{ // Credit for what was done before goals existed, and a hello to anyone who played the smaller game.
+  const news = E.note(S, { k: 'look' }, daily(), R), old = S.told && !S.big; S.big = true; keep(); hud();
+  if (old) { const sum = news.reduce((a, n) => a + (n.coins || 0), 0), n = news.filter(q => q.k === 'badge').length; card(`<h2>The pond grew!</h2><div id="haul"><div>3 new places, at levels 26, 34 and 42</div><div>24 new fish, 48 in all</div><div>Stars for big fish, up to 3 each</div><div>Golden fish, with golden shadows</div><div>3 requests every day</div><div>${E.badges(S).length} badges, 4 of them with prize hats</div><div>3 shy visitors who may move in</div><div>2 new upgrades and lucky bait</div></div><p>${n ? 'You already earned ' + n + ' badges, worth ' + sum.toLocaleString() + ' coins. ' : ''}Your fish and progress are all still here. Tap Goals to see what is next.</p><button class="pri" id="shut">Back to the water</button>`, { shut }); }
+  else tell(news);
+}
+if (!S.told) { S.told = true; say('Tap the water near a shadow to cast. When the bobber goes under, tap again.', 9000); }
 else if (!S.dressTip && $('veil').hidden) { S.dressTip = true; keep(); say('New: tap the angler to change clothes. Find more cats in the menu.', 6500); }
-for (const n of ['relax', 'creel', 'shop', 'book']) { const b = $(n === 'book' ? 'bookBtn' : n), c = sprite('i_' + n, ART['i_' + n], true); b.prepend(c); }
+for (const [n, id] of [['relax', 'relax'], ['creel', 'creel'], ['shop', 'shop'], ['book', 'bookBtn'], ['goals', 'goalsBtn']]) $(id).prepend(sprite('i_' + n, ART['i_' + n], true));
+document.documentElement.style.setProperty('--star', 'url(' + sprite('star', ART.star, true).toDataURL() + ')');
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-window.__pond = { get S() { return S; }, get st() { return st; }, get shoal() { return shoal; }, get mine() { return mine; }, get l() { return l; }, get b() { return b; }, set hold(v) { hold = v; }, set phase(v) { force = v; shoal = []; }, get auto() { return auto; }, soon() { if (auto) auto.end = Math.min(auto.end, now() + 2300); }, jump() { leapNext = 0; }, get leap() { return leap && { x: leapAt(now())[0], y: leapAt(now())[1] }; }, get cat() { const c = live(0); return { mood: c.mood.k, whim: whim.k, hearts: hearts.length, treat: !!c.treat, meows: lastMeow, all: sitting().map(c => c.mood.k) }; }, wardrobe, cattery, hud, set whim(k) { whim = { k, t: now(), next: 0 }; }, set mood(k) { sitting().forEach(c => { c.mood = { k, f: 1, t: now(), next: now() + 9000 }; }); }, pic, sprite, CLIP };
+window.__pond = { get S() { return S; }, get st() { return st; }, get shoal() { return shoal; }, get mine() { return mine; }, get l() { return l; }, get b() { return b; }, set hold(v) { hold = v; }, set phase(v) { force = v; shoal = []; }, get auto() { return auto; }, soon() { if (auto) auto.end = Math.min(auto.end, now() + 2300); }, jump() { leapNext = 0; }, get leap() { return leap && { x: leapAt(now())[0], y: leapAt(now())[1] }; }, get cat() { const c = live(0); return { mood: c.mood.k, whim: whim.k, hearts: hearts.length, treat: !!c.treat, meows: lastMeow, all: sitting().map(c => c.mood.k) }; }, wardrobe, cattery, hud, goals, book, shop, menu, map, backup, tell, get inbox() { return inbox.length; }, set whim(k) { whim = { k, t: now(), next: 0 }; }, set mood(k) { sitting().forEach(c => { c.mood = { k, f: 1, t: now(), next: now() + 9000 }; }); }, pic, sprite, CLIP };
 }
 </script>
 </body>
