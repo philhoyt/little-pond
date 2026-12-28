@@ -902,7 +902,7 @@ function draw(t) {
 (function loop() {
   requestAnimationFrame(loop);
   const t = now(), dt = Math.min(.05, (t - last) / 1000); last = t; const had = l; l = measure();
-  if (l) { if (!had || !shoal.length) restock(); if ($('veil').hidden) update(dt, t); draw(t); nature(t); }
+  if (l) { if (!had || !shoal.length) restock(); probe(t); if ($('veil').hidden) update(dt, t); draw(t); nature(t); }
 })();
 
 /* ---------- words and cards ---------- */
@@ -1052,8 +1052,15 @@ addEventListener('keydown', e => { if (e.code === 'Space' && !e.repeat && $('vei
 cv.addEventListener('pointermove', e => { if (!e.buttons || !l || st === 'fight' || st === 'bite' || st === 'show') return; const r = cv.getBoundingClientRect(), t = now(); const i = catAt((e.clientX - r.left) / l.k, (e.clientY - r.top) / l.k); if (i >= 0 && (!hearts.length || t - hearts[hearts.length - 1].t > 260)) petCat(i); });
 cv.addEventListener('contextmenu', e => e.preventDefault());
 // Fish caught while the game was closed or hidden.
+// A phone may throw away the game's drawn pictures while it sits in the background, which leaves the pond blank and smeared.
+// So every picture is drawn again on coming back, and a check every second or so catches it at any other time.
+function kept() { return [...made.values(), ...pics.values(), ...poses.values(), skyC, landC, reedC].filter(c => c && c.getContext); }
+function blank() { try { return !!landC && !landC.getContext('2d').getImageData(l.mid, l.dock + 20, 1, 1).data[3]; } catch (e) { return true; } }
+function redraw() { made.clear(); pics.clear(); poses.clear(); bgKey = ''; }
+var probed = 0; function probe(t) { if (t - (probed || 0) < 1200 || !l) return; probed = t; if (blank()) redraw(); }
+for (const c of [cv, scene]) c.addEventListener('contextrestored', redraw); addEventListener('pageshow', redraw);
 function back() { const got = E.away(S, Date.now(), hourAt, R).filter(Boolean), d = daily(), news = []; for (const c of got) news.push(...E.note(S, { k: 'catch', id: c.id, size: c.size, spot: S.spot, relax: true }, d, R)); keep(); hud(); if (got.length) creel(got.length === 1 ? 'A fish came by' : got.length + ' fish came by'); tell(news); }
-document.addEventListener('visibilitychange', () => { if (document.hidden) keep(); else { last = now(); if (st === 'bite' || st === 'fight') { mine = null; reel(); } back(); } }); addEventListener('pagehide', keep);
+document.addEventListener('visibilitychange', () => { if (document.hidden) keep(); else { redraw(); last = now(); if (st === 'bite' || st === 'fight') { mine = null; reel(); } back(); } }); addEventListener('pagehide', keep);
 hud(); back(); mark();
 { // Credit for what was done before goals existed, and a hello to anyone who played the smaller game.
   const news = E.note(S, { k: 'look' }, daily(), R), old = S.told && !S.big; S.big = true; keep(); hud();
@@ -1065,7 +1072,7 @@ else if (!S.dressTip && $('veil').hidden) { S.dressTip = true; keep(); say('New:
 for (const [n, id] of [['relax', 'relax'], ['creel', 'creel'], ['shop', 'shop'], ['book', 'bookBtn'], ['goals', 'goalsBtn']]) $(id).prepend(sprite('i_' + n, ART['i_' + n], true));
 document.documentElement.style.setProperty('--star', 'url(' + sprite('star', ART.star, true).toDataURL() + ')');
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-window.__pond = { get S() { return S; }, get st() { return st; }, get shoal() { return shoal; }, get mine() { return mine; }, get l() { return l; }, get b() { return b; }, set hold(v) { hold = v; }, set phase(v) { force = v; shoal = []; }, get auto() { return auto; }, soon() { if (auto) auto.end = Math.min(auto.end, now() + 2300); }, jump() { leapNext = 0; }, get leap() { return leap && { x: leapAt(now())[0], y: leapAt(now())[1] }; }, get cat() { const c = live(0); return { mood: c.mood.k, whim: whim.k, hearts: hearts.length, treat: !!c.treat, meows: lastMeow, all: sitting().map(c => c.mood.k) }; }, wardrobe, cattery, hud, goals, book, shop, menu, map, backup, tell, get inbox() { return inbox.length; }, set whim(k) { whim = { k, t: now(), next: 0 }; }, set mood(k) { sitting().forEach(c => { c.mood = { k, f: 1, t: now(), next: now() + 9000 }; }); }, pic, sprite, CLIP };
+window.__pond = { lose() { for (const c of kept()) c.width = c.width; }, blank, redraw, get S() { return S; }, get st() { return st; }, get shoal() { return shoal; }, get mine() { return mine; }, get l() { return l; }, get b() { return b; }, set hold(v) { hold = v; }, set phase(v) { force = v; shoal = []; }, get auto() { return auto; }, soon() { if (auto) auto.end = Math.min(auto.end, now() + 2300); }, jump() { leapNext = 0; }, get leap() { return leap && { x: leapAt(now())[0], y: leapAt(now())[1] }; }, get cat() { const c = live(0); return { mood: c.mood.k, whim: whim.k, hearts: hearts.length, treat: !!c.treat, meows: lastMeow, all: sitting().map(c => c.mood.k) }; }, wardrobe, cattery, hud, goals, book, shop, menu, map, backup, tell, get inbox() { return inbox.length; }, set whim(k) { whim = { k, t: now(), next: 0 }; }, set mood(k) { sitting().forEach(c => { c.mood = { k, f: 1, t: now(), next: now() + 9000 }; }); }, pic, sprite, CLIP };
 }
 </script>
 </body>
