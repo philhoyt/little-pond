@@ -2,24 +2,30 @@
 (function (root) {
   // when: a any time, d day, g golden hours, n night. r: 0 common, 1 uncommon, 2 rare, 3 legendary.
   const FISH = [
-    ['bluegill', 'Bluegill', 0, 0, 'a', 4, 10], ['pumpkinseed', 'Pumpkinseed', 0, 0, 'd', 4, 9], ['perch', 'Yellow perch', 0, 0, 'a', 6, 14],
+    ['bluegill', 'Bluegill', 0, 0, 'a', 4, 10], ['pumpkinseed', 'Pumpkinseed', 0, 0, 'd', 4, 9], ['perch', 'Yellow perch', 0, 0, 'a', 6, 14], ['shiner', 'Golden shiner', 0, 0, 'dg', 3, 8],
     ['bullhead', 'Brown bullhead', 0, 1, 'n', 8, 16], ['largemouth', 'Largemouth bass', 0, 1, 'a', 10, 24], ['goldfish', 'Runaway goldfish', 0, 1, 'dg', 4, 12],
-    ['koi', 'Sunset koi', 0, 2, 'dg', 14, 30], ['moonkoi', 'Moon koi', 0, 3, 'n', 20, 36],
-    ['rockbass', 'Rock bass', 1, 0, 'a', 6, 12], ['crappie', 'Black crappie', 1, 0, 'a', 7, 16], ['carp', 'Common carp', 1, 0, 'dg', 14, 32],
+    ['warmouth', 'Warmouth', 0, 1, 'gn', 5, 10], ['pickerel', 'Chain pickerel', 0, 1, 'a', 12, 26],
+    ['koi', 'Sunset koi', 0, 2, 'dg', 14, 30], ['bowfin', 'Bowfin', 0, 2, 'gn', 18, 32], ['moonkoi', 'Moon koi', 0, 3, 'n', 20, 36],
+    ['rockbass', 'Rock bass', 1, 0, 'a', 6, 12], ['crappie', 'Black crappie', 1, 0, 'a', 7, 16], ['carp', 'Common carp', 1, 0, 'dg', 14, 32], ['whitebass', 'White bass', 1, 0, 'a', 8, 16],
     ['smallmouth', 'Smallmouth bass', 1, 1, 'a', 9, 22], ['rainbow', 'Rainbow trout', 1, 1, 'dg', 10, 26], ['walleye', 'Walleye', 1, 1, 'gn', 14, 31],
-    ['pike', 'Northern pike', 1, 2, 'a', 20, 44], ['muskie', 'Old Tooth, the muskie', 1, 3, 'g', 40, 58],
-    ['whitefish', 'Lake whitefish', 2, 0, 'a', 12, 25], ['smelt', 'Rainbow smelt', 2, 0, 'dg', 5, 10], ['burbot', 'Burbot', 2, 0, 'n', 14, 32],
+    ['sauger', 'Sauger', 1, 1, 'n', 10, 20], ['drum', 'Freshwater drum', 1, 1, 'a', 12, 28],
+    ['pike', 'Northern pike', 1, 2, 'a', 20, 44], ['gar', 'Longnose gar', 1, 2, 'd', 24, 50], ['muskie', 'Old Tooth, the muskie', 1, 3, 'g', 40, 58],
+    ['whitefish', 'Lake whitefish', 2, 0, 'a', 12, 25], ['smelt', 'Rainbow smelt', 2, 0, 'dg', 5, 10], ['burbot', 'Burbot', 2, 0, 'n', 14, 32], ['sculpin', 'Deepwater sculpin', 2, 0, 'gn', 2, 6],
     ['laker', 'Lake trout', 2, 1, 'a', 16, 38], ['steelhead', 'Steelhead', 2, 1, 'dg', 20, 36], ['channel', 'Channel catfish', 2, 1, 'n', 15, 40],
-    ['sturgeon', 'Lake sturgeon', 2, 2, 'a', 36, 78], ['ghost', 'Ghost sturgeon', 2, 3, 'n', 60, 96],
-    ['chub', 'Creek chub', 3, 0, 'a', 4, 10], ['dace', 'Redbelly dace', 3, 0, 'dg', 2, 4], ['sucker', 'White sucker', 3, 0, 'a', 10, 20],
+    ['coho', 'Coho salmon', 2, 1, 'dg', 16, 30], ['splake', 'Splake', 2, 1, 'a', 12, 24],
+    ['sturgeon', 'Lake sturgeon', 2, 2, 'a', 36, 78], ['flathead', 'Flathead catfish', 2, 2, 'n', 24, 50], ['ghost', 'Ghost sturgeon', 2, 3, 'n', 60, 96],
+    ['chub', 'Creek chub', 3, 0, 'a', 4, 10], ['dace', 'Redbelly dace', 3, 0, 'dg', 2, 4], ['sucker', 'White sucker', 3, 0, 'a', 10, 20], ['darter', 'Rainbow darter', 3, 0, 'd', 1.5, 3],
     ['brookie', 'Brook trout', 3, 1, 'dg', 7, 16], ['brown', 'Brown trout', 3, 1, 'gn', 10, 26], ['eel', 'American eel', 3, 1, 'n', 16, 36],
-    ['salmon', 'King salmon', 3, 2, 'a', 24, 46], ['paddle', 'Spoonbill, the paddlefish', 3, 3, 'd', 40, 70],
-    ['mackerel', 'Atlantic mackerel', 4, 0, 'a', 10, 18], ['herring', 'Atlantic herring', 4, 0, 'dg', 8, 14], ['flounder', 'Summer flounder', 4, 0, 'a', 12, 26],
+    ['fallfish', 'Fallfish', 3, 1, 'a', 8, 17], ['redhorse', 'Shorthead redhorse', 3, 1, 'dg', 12, 22],
+    ['salmon', 'King salmon', 3, 2, 'a', 24, 46], ['tigertrout', 'Tiger trout', 3, 2, 'gn', 12, 24], ['paddle', 'Spoonbill, the paddlefish', 3, 3, 'd', 40, 70],
+    ['mackerel', 'Atlantic mackerel', 4, 0, 'a', 10, 18], ['herring', 'Atlantic herring', 4, 0, 'dg', 8, 14], ['flounder', 'Summer flounder', 4, 0, 'a', 12, 26], ['scup', 'Scup', 4, 0, 'a', 8, 16],
     ['seabass', 'Black sea bass', 4, 1, 'a', 10, 22], ['bluefish', 'Bluefish', 4, 1, 'dg', 14, 32], ['striper', 'Striped bass', 4, 1, 'gn', 18, 40],
-    ['tuna', 'Bluefin tuna', 4, 2, 'a', 40, 90], ['sword', 'Admiral, the swordfish', 4, 3, 'dg', 60, 120],
-    ['cisco', 'Cisco', 5, 0, 'a', 8, 16], ['stickle', 'Ninespine stickleback', 5, 0, 'a', 1.5, 3], ['grayling', 'Arctic grayling', 5, 0, 'dg', 10, 20],
+    ['weakfish', 'Weakfish', 4, 1, 'gn', 14, 32], ['tautog', 'Tautog', 4, 1, 'd', 12, 28],
+    ['tuna', 'Bluefin tuna', 4, 2, 'a', 40, 90], ['mahi', 'Mahi-mahi', 4, 2, 'dg', 30, 60], ['sword', 'Admiral, the swordfish', 4, 3, 'dg', 60, 120],
+    ['cisco', 'Cisco', 5, 0, 'a', 8, 16], ['stickle', 'Ninespine stickleback', 5, 0, 'a', 1.5, 3], ['grayling', 'Arctic grayling', 5, 0, 'dg', 10, 20], ['roundwhite', 'Round whitefish', 5, 0, 'a', 9, 18],
     ['char', 'Arctic char', 5, 1, 'a', 14, 30], ['dolly', 'Dolly Varden', 5, 1, 'dg', 12, 28], ['inconnu', 'Inconnu', 5, 1, 'gn', 20, 44],
-    ['taimen', 'Taimen', 5, 2, 'a', 36, 70], ['aurora', 'Aurora, the northern light', 5, 3, 'n', 30, 50]
+    ['kokanee', 'Kokanee', 5, 1, 'dg', 10, 20], ['lenok', 'Lenok', 5, 1, 'gn', 14, 28],
+    ['taimen', 'Taimen', 5, 2, 'a', 36, 70], ['bulltrout', 'Bull trout', 5, 2, 'n', 22, 40], ['aurora', 'Aurora, the northern light', 5, 3, 'n', 30, 50]
   ].map(([id, name, spot, r, when, min, max]) => ({ id, name, spot, r, when, min, max }));
   const BY = Object.fromEntries(FISH.map(f => [f.id, f]));
   const SPOTS = [{ name: 'Lily Pond', need: 1 }, { name: 'Cedar Lake', need: 8 }, { name: 'Misty Cove', need: 18 }, { name: 'Willow Creek', need: 26 }, { name: 'Gull Harbor', need: 34 }, { name: 'Aurora Lake', need: 42 }];

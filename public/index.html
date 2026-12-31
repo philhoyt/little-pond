@@ -302,7 +302,19 @@ const LOOK = {
   cisco: ['#4f7a7a', '#c9dcd8', '#ffffff', 16, '', '', '#a8c0bc', ''], stickle: ['#4a5a3a', '#a8b07a', '#e8e6c0', 15, 'bars', '#34402a', '#8a9060', ''],
   grayling: ['#4a4a6a', '#9a9ab8', '#e6e6f0', 17, 'dots', '#2c2c44', '#9a5ab8', 'sail'], char: ['#3a5a4a', '#7a9a6a', '#f0603a', 18, 'spots', '#f6d6c0', '#e8502c', ''],
   dolly: ['#4a5a5a', '#8aa0a0', '#f2e6dc', 17, 'spots', '#f08a9a', '#a8b4b0', ''], inconnu: ['#5a6a60', '#c9d4cc', '#ffffff', 15, '', '', '#9aaaa0', 'jaw'],
-  taimen: ['#5a4a3a', '#a8907a', '#e8d6c4', 14, 'dots', '#3a2c22', '#c8402c', 'snout'], aurora: ['#2fa082', '#a8f0d0', '#ffffff', 18, 'line', '#c070e8', '#8fe8c0', 'glow'] };
+  taimen: ['#5a4a3a', '#a8907a', '#e8d6c4', 14, 'dots', '#3a2c22', '#c8402c', 'snout'], aurora: ['#2fa082', '#a8f0d0', '#ffffff', 18, 'line', '#c070e8', '#8fe8c0', 'glow'],
+  shiner: ['#6a6a2c', '#e0c860', '#fff4c8', 22, 'scale', '#b89a3c', '#d9a83c', ''], warmouth: ['#4a3f2a', '#8a7440', '#d9b860', 26, 'bars', '#33291a', '#6a5a30', 'jaw red'],
+  pickerel: ['#3a5a30', '#8aa048', '#f0ecc0', 12, 'scale', '#2c4424', '#6a8a40', 'snout'], bowfin: ['#3c4a2c', '#6c7a44', '#e0dcae', 15, 'dots', '#2a3420', '#3f7a5a', 'ridge'],
+  whitebass: ['#4a5a66', '#cdd6da', '#ffffff', 24, 'stripes', '#39444e', '#8a98a2', ''], sauger: ['#5a4a26', '#b0904a', '#f2e4b8', 15, 'spots', '#3c3018', '#8c7838', 'moon'],
+  drum: ['#5a6068', '#aab0b4', '#f4f2ea', 23, '', '', '#7a828a', ''], gar: ['#4a5a34', '#9aa060', '#f0ecc8', 9, 'spots', '#2c3420', '#b8843c', 'snout bill'],
+  sculpin: ['#5a4a34', '#9a8458', '#e6d8b0', 21, 'bars', '#3a2e1e', '#b89a5c', ''], coho: ['#3f5a44', '#c8503c', '#e8a08c', 19, 'dots', '#2a3a2c', '#8a3a30', 'jaw'],
+  splake: ['#4a5a44', '#8a9a70', '#f4e4c4', 18, 'spots', '#f0e8b8', '#e07a3c', ''], flathead: ['#5a4a2c', '#a8904c', '#f0e4b4', 14, 'dots', '#3a2e1a', '#7a6636', 'whisk'],
+  darter: ['#3a6a8a', '#f08a3c', '#f6d8a0', 16, 'bars', '#2c5a9a', '#3a8ac8', ''], fallfish: ['#5a6a70', '#c8d0d0', '#ffffff', 17, 'scale', '#8a989c', '#a0aaae', ''],
+  redhorse: ['#6a6034', '#c8b060', '#f6ecc4', 18, 'scale', '#9a8440', '#e0502c', 'chin'], tigertrout: ['#5a4a24', '#c8a04c', '#f4d890', 18, 'tiger', '#3a2c14', '#e08a3c', 'jaw'],
+  scup: ['#5a6a78', '#b8c4cc', '#f4f4f0', 30, 'bars', '#8a98a4', '#7a8a98', ''], weakfish: ['#4a5a7a', '#b8b8d0', '#fff6e0', 17, 'dots', '#3a3a5a', '#e8c040', 'jaw'],
+  tautog: ['#2e2e2a', '#605e52', '#b0ac9a', 27, 'spots', '#1e1e1a', '#44443c', ''], mahi: ['#1f8a6a', '#b8d83c', '#f6e85a', 20, 'dots', '#1c6a9a', '#2a7ac0', 'sail'],
+  roundwhite: ['#5a5a40', '#c0c0a0', '#f8f6e8', 14, '', '', '#c8a060', ''], kokanee: ['#3a6a4a', '#e0483a', '#f09080', 19, '', '', '#4a7a54', 'jaw'],
+  lenok: ['#4a4a34', '#b08a6a', '#f0dcc8', 17, 'spots', '#2c2418', '#b85a4a', ''], bulltrout: ['#3c4a44', '#6a8078', '#f0ead8', 17, 'spots', '#f6c8a8', '#d8dcd0', 'jaw'] };
 // Golden fish keep their markings and trade their colors for gold.
 const GOLD = ['#b8741c', '#f6c343', '#fff3b0', '#9a5a14', '#ffd75e'];
 
@@ -319,7 +331,7 @@ function pic(id, L, flat, gold) {
   for (let i = 0; i < L * .25; i++) { const t = i / (L * .25), o = lerp(h * .24, th, Math.pow(t, .8)), n = t > .5 ? (t - .5) * th * 1.25 : -1; for (let y = -Math.round(o); y <= Math.round(o); y++) if (Math.abs(y) > n) s.set(ox + B - 1 + i, cy + y, Math.abs(y) % 3 === 2 || t < .15 ? finD : fin); }
   // Fins above and below
   const spike = (a, b, up, z) => { for (let x = Math.round(a * B); x <= b * B; x++) { const t = (x / B - a) / (b - a), e = up ? T(x / B) : D(x / B), q = z * (t < .28 ? t / .28 : 1 - (t - .28) * .62); for (let y = 0; y <= q; y++) s.set(ox + x + y * .35, cy + (up ? -1 : 1) * (e + y - 1), x % 3 ? fin : finD); } };
-  if (has('sail')) spike(.2, .74, true, L * .2); else spike(snout ? .64 : .28, snout ? .86 : .72, true, L * (snout ? .1 : .105)); spike(snout ? .68 : .6, snout ? .86 : .8, false, L * .085); spike(.34, .48, false, L * .075);
+  if (has('sail')) spike(.2, .74, true, L * .2); else if (has('ridge')) spike(.3, .9, true, L * .075); else spike(snout ? .64 : .28, snout ? .86 : .72, true, L * (snout ? .1 : .105)); spike(snout ? .68 : .6, snout ? .86 : .8, false, L * .085); spike(.34, .48, false, L * .075);
   // Body
   for (let x = 0; x <= B; x++) { const t = x / B, a = T(t), b = D(t); for (let y = -Math.round(a); y <= Math.round(b); y++) {
     const v = (y + a) / (a + b), X = ox + x, Y = cy + y; let k = big ? ramp(X, Y, v, body) : body[clamp(Math.floor(v * 7), 0, 6)];
@@ -1064,7 +1076,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) keep(
 hud(); back(); mark();
 { // Credit for what was done before goals existed, and a hello to anyone who played the smaller game.
   const news = E.note(S, { k: 'look' }, daily(), R), old = S.told && !S.big; S.big = true; keep(); hud();
-  if (old) { const sum = news.reduce((a, n) => a + (n.coins || 0), 0), n = news.filter(q => q.k === 'badge').length; card(`<h2>The pond grew!</h2><div id="haul"><div>3 new places, at levels 26, 34 and 42</div><div>24 new fish, 48 in all</div><div>Stars for big fish, up to 3 each</div><div>Golden fish, with golden shadows</div><div>3 requests every day</div><div>${E.badges(S).length} badges, 4 of them with prize hats</div><div>3 shy visitors who may move in</div><div>2 new upgrades and lucky bait</div></div><p>${n ? 'You already earned ' + n + ' badges, worth ' + sum.toLocaleString() + ' coins. ' : ''}Your fish and progress are all still here. Tap Goals to see what is next.</p><button class="pri" id="shut">Back to the water</button>`, { shut }); }
+  if (old) { const sum = news.reduce((a, n) => a + (n.coins || 0), 0), n = news.filter(q => q.k === 'badge').length; card(`<h2>The pond grew!</h2><div id="haul"><div>3 new places, at levels 26, 34 and 42</div><div>48 new fish, 72 in all</div><div>Stars for big fish, up to 3 each</div><div>Golden fish, with golden shadows</div><div>3 requests every day</div><div>${E.badges(S).length} badges, 4 of them with prize hats</div><div>3 shy visitors who may move in</div><div>2 new upgrades and lucky bait</div></div><p>${n ? 'You already earned ' + n + ' badges, worth ' + sum.toLocaleString() + ' coins. ' : ''}Your fish and progress are all still here. Tap Goals to see what is next.</p><button class="pri" id="shut">Back to the water</button>`, { shut }); }
   else tell(news);
 }
 if (!S.told) { S.told = true; say('Tap the water near a shadow to cast. When the bobber goes under, tap again.', 9000); }

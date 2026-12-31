@@ -21,17 +21,20 @@ for (const r of [2, 3]) {
 const s = E.fresh(); s.relax = true; s.seen = 1; assert(E.away(s, 1 + 3600e3, () => 12, R).length > 0); assert(E.room(s) >= 0);
 s.seen = 1; E.away(s, 1 + 900 * 3600e3, () => 12, R); assert.strictEqual(E.room(s), 0); s.seen = 1e15; assert.strictEqual(E.away(s, 5, () => 1, R).length, 0);
 
-// Every place has eight fish, one of them legendary, and every fish has a place.
-E.SPOTS.forEach((p, i) => { const f = E.FISH.filter(f => f.spot === i); assert.strictEqual(f.length, 8); assert.strictEqual(f.filter(f => f.r === 3).length, 1); });
+// Every place has twelve fish, one of them legendary, and every fish has a place and its own name.
+E.SPOTS.forEach((p, i) => { const f = E.FISH.filter(f => f.spot === i); assert.strictEqual(f.length, 12); assert.strictEqual(f.filter(f => f.r === 3).length, 1); });
+assert.strictEqual(E.FISH.length, 72); assert.strictEqual(new Set(E.FISH.map(f => f.id)).size, 72); assert.strictEqual(new Set(E.FISH.map(f => f.name)).size, 72);
+// Something of every rarity up to rare bites at every place at every time of day.
+for (let i = 0; i < E.SPOTS.length; i++) for (const p of 'dgn') for (const r of [0, 1, 2]) assert(E.pool(i, p).some(f => f.r === r), E.SPOTS[i].name + ' has no rarity ' + r + ' fish at ' + p);
 
 // Stars: one for any catch, three for the biggest, and the star sizes sit inside each fish's range.
 for (const f of E.FISH) { assert.strictEqual(E.stars(f.id, f.min), 1); assert.strictEqual(E.stars(f.id, f.max), 3); assert(E.starSize(f.id, 2) < E.starSize(f.id, 3) && E.starSize(f.id, 3) <= f.max); }
 
 // A save from before goals existed still loads, keeps its fish, and gets credit for what it already did.
 const old = E.mend({ xp: 52000, coins: 100, up: { rod: 5, float: 2, bait: 9, creel: 0 }, book: Object.fromEntries(E.FISH.filter(f => f.spot < 3).map(f => [f.id, { n: 50, best: f.max }])), spot: 9, creel: [], relax: false, seen: 1 });
-assert.strictEqual(old.spot, 0); assert.strictEqual(old.up.bait, 5); assert.strictEqual(old.up.hook, 0); assert.strictEqual(Object.keys(old.book).length, 24);
+assert.strictEqual(old.spot, 0); assert.strictEqual(old.up.bait, 5); assert.strictEqual(old.up.hook, 0); assert.strictEqual(Object.keys(old.book).length, 36);
 E.refresh(old, 'today'); const news = E.note(old, { k: 'look' }, 'today', R);
-assert(news.some(n => n.id === 'spot2') && old.won.kind1 && old.coins > 100 && E.starCount(old) === 72);
+assert(news.some(n => n.id === 'spot2') && old.won.kind1 && old.coins > 100 && E.starCount(old) === 108);
 assert.strictEqual(E.note(old, { k: 'look' }, 'today', R).length, 0, 'badges are only given once');
 
 // Requests: the same day gives the same three, they count the right things, and all three start lucky time.
