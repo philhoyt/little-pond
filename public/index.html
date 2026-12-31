@@ -94,7 +94,8 @@ const now = () => performance.now(), lerp = (a, b, q) => a + (b - a) * q, clamp 
 /* ---------- saved progress ---------- */
 const KEY = 'little-pond-1';
 let S = E.fresh();
-try { const o = JSON.parse(localStorage.getItem(KEY) || '{}'); S = Object.assign(S, o, { up: Object.assign(S.up, o.up) }); } catch (e) {}
+// A save that will not read is set aside, not written over.
+try { const o = JSON.parse(localStorage.getItem(KEY) || '{}'); S = Object.assign(S, o, { up: Object.assign(S.up, o.up) }); } catch (e) { try { localStorage.setItem(KEY + '-broken', localStorage.getItem(KEY)); } catch (e) {} }
 E.mend(S);
 const today = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
 const NAMES = ['Biscuit', 'Clover', 'Pickle', 'Maple', 'Otis', 'Juniper', 'Beans', 'Fig'], MAXCATS = 4;

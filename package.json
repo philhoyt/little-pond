@@ -1,0 +1,8 @@
+{
+  "name": "little-pond",
+  "private": true,
+  "scripts": {
+    "test": "node test/engine.test.js && node test/files.test.js",
+    "check": "npm test"
+  }
+}
