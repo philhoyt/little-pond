@@ -14,13 +14,15 @@ There are 72 fish across six places. Bigger fish earn up to three stars each, an
 - `public/index.html`: drawing, sound and menus. All the art is drawn in code.
 - `public/sw.js`: offline play.
 - `scripts/icon.py`: draws the app icon from the game's own art.
-- `test/`: rules tests, and a check that the fish, their art and the offline file list match.
+- `test/`: rules tests, a check that the fish, their art and the offline file list match, and a test that plays the page in Chrome.
 
-No build step. Run locally with `npx serve public`. Test with `npm run check`.
+No build step. Run locally with `npx serve public`.
+
+Test with `npm install` once, then `npm run check`. The last test plays the game in Google Chrome, so Chrome has to be installed.
 
 ## Publishing
 
-Every push to `main` runs the tests and publishes `public/` to GitHub Pages.
+Every push to `main` runs the tests and, if they pass, publishes `public/` to GitHub Pages.
 
 To host it yourself: `docker build -t little-pond . && docker run -p 8080:8080 little-pond`. Installing to the home screen and offline play need HTTPS.
 

@@ -2,7 +2,10 @@
   "name": "little-pond",
   "private": true,
   "scripts": {
-    "test": "node test/engine.test.js && node test/files.test.js",
+    "test": "node test/engine.test.js && node test/files.test.js && node test/page.test.js",
     "check": "npm test"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.1"
   }
 }

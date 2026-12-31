@@ -1,0 +1,96 @@
+// Run with: node test/page.test.js
+// Opens the real page in Chrome and plays it the way a person would. Needs Google Chrome installed.
+const assert = require('assert'), fs = require('fs'), path = require('path'), { chromium } = require('playwright-core'), E = require('../public/engine.js');
+const pub = path.join(__dirname, '..', 'public'), HOME = 'http://pond.test/', KEY = 'little-pond-1';
+const TYPES = { html: 'text/html', js: 'text/javascript', mp3: 'audio/mpeg', png: 'image/png', woff2: 'font/woff2', webmanifest: 'application/manifest+json', txt: 'text/plain' };
+
+// Before the game starts: remember every buzz so the test can feel a bite, and keep rare fish away so no catch needs the catch bar.
+const SETUP = `(() => {
+  window.buzzes = []; navigator.vibrate = p => { window.buzzes.push([].concat(p).join()); return true; };
+  let pond; Object.defineProperty(window, 'Pond', { get: () => pond, set(v) { const bite = v.bite; v.bite = (s, ph, rnd) => { let c; do c = bite(s, ph, rnd); while (v.BY[c.id].r > 1); return c; }; pond = v; } });
+})()`;
+
+let browser;
+// A phone with its own storage. save is the game it starts with, as text.
+async function phone(save) {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 760 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, serviceWorkers: 'block' }), errors = [];
+  await ctx.route('**/*', r => { const u = new URL(r.request().url()), f = path.join(pub, u.pathname === '/' ? 'index.html' : decodeURIComponent(u.pathname)); if (u.origin + '/' !== HOME || !f.startsWith(pub) || !fs.existsSync(f)) return r.fulfill({ status: 404, body: '' }); r.fulfill({ body: fs.readFileSync(f), contentType: TYPES[f.split('.').pop()] || 'application/octet-stream' }); });
+  await ctx.addInitScript(SETUP);
+  if (save !== undefined) await ctx.addInitScript(([k, v]) => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', 1); localStorage.setItem(k, v); } }, [KEY, save]);
+  const page = await ctx.newPage(); page.on('pageerror', e => errors.push(String(e))); page.on('console', m => { if (m.type() === 'error' && !/404/.test(m.text())) errors.push(m.text()); });
+  await page.goto(HOME); await drawn(page);
+  return { ctx, page, errors };
+}
+// Waits until the pond has been painted: many colors, not one flat one.
+const colors = page => page.evaluate(() => { const c = document.getElementById('cv'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, seen = new Set(); for (let i = 0; i < d.length; i += 4 * 97) seen.add(d[i] << 16 | d[i + 1] << 8 | d[i + 2]); return seen.size; });
+async function drawn(page) { for (let i = 0; i < 100; i++) { if (await colors(page) > 12) return; await page.waitForTimeout(100); } assert.fail('the pond was never painted'); }
+const saved = (page, key) => page.evaluate(k => localStorage.getItem(k), key || KEY);
+const cardText = page => page.locator('#card').innerText();
+const shut = async page => { await page.click('#x'); await page.waitForSelector('#veil', { state: 'hidden' }); };
+// A finished game: every fish caught at its biggest, and golden.
+const full = () => { const s = E.fresh(); s.xp = 5e6; s.coins = 1234; s.told = true; s.big = true; for (const f of E.FISH) s.book[f.id] = { n: 3, best: f.max, gold: 1 }; return JSON.stringify(s); };
+
+(async () => {
+  browser = await chromium.launch({ channel: 'chrome' });
+
+  // A new player sees the pond and the first hint, and nothing breaks.
+  const a = await phone();
+  assert.strictEqual(await a.page.locator('#lvn').innerText(), 'Level 1');
+  assert(/Tap the water/.test(await a.page.locator('#say').innerText()), 'the first hint is missing');
+
+  // Cast, wait for the bobber to go under, tap again: the fish is in the book and paid for.
+  const box = await a.page.locator('#cv').boundingBox(), tap = () => a.page.mouse.click(box.x + box.width * .3, box.y + box.height * .5);
+  let caught = false;
+  for (let tries = 0; tries < 3 && !caught; tries++) {
+    await a.page.evaluate(() => { window.buzzes.length = 0; }); await tap();
+    await a.page.waitForFunction(() => window.buzzes.includes('70,40,70'), null, { timeout: 20000, polling: 30 }); await tap();
+    caught = await a.page.waitForFunction(k => Object.keys((JSON.parse(localStorage.getItem(k) || '{}').book) || {}).length === 1, KEY, { timeout: 3000 }).then(() => true, () => false);
+  }
+  assert(caught, 'a cast and a tap on the bite did not land a fish');
+  const first = JSON.parse(await saved(a.page)); assert(first.coins > 0 && first.xp > 0);
+  assert.notStrictEqual(await a.page.locator('#cn').innerText(), '0');
+  await tap(); await a.page.waitForTimeout(500); // Puts the catch away.
+
+  // The fish book lists every fish under its place, each with a picture.
+  await a.page.click('#bookBtn'); await a.page.waitForSelector('#card [data-f] canvas');
+  assert.strictEqual(await a.page.locator('#card [data-f]').count(), E.FISH.length); assert.strictEqual(await a.page.locator('#card [data-f] canvas').count(), E.FISH.length);
+  assert.strictEqual(await a.page.locator('#card h3').count(), E.SPOTS.length); assert((await cardText(a.page)).includes('1 of ' + E.FISH.length + ' found'));
+  await shut(a.page);
+  // Every other card opens and closes.
+  for (const [id, title] of [['shop', 'Tackle shop'], ['goalsBtn', 'Goals'], ['creel', 'Creel'], ['menuBtn', 'Little Pond']]) { await a.page.click('#' + id); assert((await a.page.locator('#card h2').first().innerText()).includes(title), id + ' did not open ' + title); await shut(a.page); }
+  for (const [id, title] of [['m1', 'Your angler'], ['m2', 'Your cats']]) { await a.page.click('#menuBtn'); await a.page.click('#' + id); await a.page.waitForSelector('#card canvas'); assert.strictEqual(await a.page.locator('#card h2').first().innerText(), title); await shut(a.page); }
+  assert.deepStrictEqual(a.errors, []);
+
+  // A finished game: the book shows every fish in color and gold, and every place on the map can be visited and is painted.
+  const b = await phone(full());
+  await b.page.click('#bookBtn'); await b.page.waitForSelector('#card [data-f] canvas');
+  const n = E.FISH.length; assert((await cardText(b.page)).includes(`${n} of ${n} found, ${n * 3} of ${n * 3} stars, ${n} golden`));
+  assert.strictEqual(await b.page.locator('#card .au').count(), n); await shut(b.page);
+  for (let i = E.SPOTS.length - 1; i >= 0; i--) {
+    await b.page.click('#spot'); await b.page.click(`#card .pin[data-s="${i}"]`); await b.page.waitForSelector('#veil', { state: 'hidden' });
+    assert.strictEqual(await b.page.locator('#spot').innerText(), E.SPOTS[i].name); await b.page.waitForTimeout(700); assert(await colors(b.page) > 12, E.SPOTS[i].name + ' was not painted');
+  }
+  assert.deepStrictEqual(b.errors, []);
+
+  // Back up on one phone, load on another: the whole game moves across.
+  await b.page.click('#menuBtn'); await b.page.click('#a4'); const code = await b.page.locator('#out').inputValue(); assert(code.startsWith('LP1:')); const before = JSON.parse(await saved(b.page));
+  const c = await phone();
+  await c.page.click('#menuBtn'); await c.page.click('#a4'); await c.page.fill('#in', 'not a game'); await c.page.click('#load'); assert(/not a saved game/.test(await c.page.locator('#load').innerText()));
+  await c.page.fill('#in', code); await c.page.click('#load'); assert(/Tap again/.test(await c.page.locator('#load').innerText()));
+  await Promise.all([c.page.waitForNavigation(), c.page.click('#load')]); await drawn(c.page);
+  const moved = JSON.parse(await saved(c.page)); assert.strictEqual(Object.keys(moved.book).length, n); assert.strictEqual(moved.coins, before.coins); assert.strictEqual(moved.xp, before.xp); assert.deepStrictEqual(moved.won, before.won); assert.deepStrictEqual(moved.cats, before.cats); assert.deepStrictEqual(moved.look, before.look);
+  assert(await saved(c.page, KEY + '-before-load'), 'the game that was replaced was not kept');
+  await c.page.click('#bookBtn'); assert((await cardText(c.page)).includes(`${n} of ${n} found`)); assert.deepStrictEqual(c.errors, []);
+
+  // A save from the first, smaller game still opens, keeps its fish and is told what is new.
+  const small = { xp: 9000, coins: 50, up: { rod: 1, float: 0, bait: 2, creel: 1 }, book: { bluegill: { n: 9, best: 8 }, koi: { n: 1, best: 20 } }, spot: 0, creel: [], relax: false, seen: 1, sound: true, told: true };
+  const d = await phone(JSON.stringify(small));
+  await d.page.waitForSelector('#veil:not([hidden])'); assert((await cardText(d.page)).includes(E.FISH.length + ' in all')); await shut(d.page);
+  await d.page.click('#bookBtn'); assert((await cardText(d.page)).includes('2 of ' + E.FISH.length + ' found')); assert.deepStrictEqual(d.errors, []);
+
+  // A save that cannot be read starts a new game and is set aside, not lost.
+  const e = await phone('{broken');
+  assert.strictEqual(await e.page.locator('#lvn').innerText(), 'Level 1'); assert.strictEqual(await saved(e.page, KEY + '-broken'), '{broken'); assert.deepStrictEqual(e.errors, []);
+
+  await browser.close(); console.log('ok');
+})().catch(async err => { console.error(err); if (browser) await browser.close(); process.exit(1); });

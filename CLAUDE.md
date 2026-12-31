@@ -1,8 +1,8 @@
 # Little Pond
 
-A pixel art fishing game for phones. Plain HTML and JavaScript, no build step, no packages.
+A pixel art fishing game for phones. Plain HTML and JavaScript, no build step. The game itself uses no packages; the only one is `playwright-core`, for the tests.
 
-- Check: `npm run check`
+- Check: `npm run check` (run `npm install` once first; needs Google Chrome)
 - Run: `npx serve public`
 
 ## Rules
@@ -12,4 +12,5 @@ A pixel art fishing game for phones. Plain HTML and JavaScript, no build step, n
 - Every push to `main` publishes to GitHub Pages. Ask before pushing.
 - Saves live in the player's `localStorage`. Never rename a fish id or a save field; add to `fresh()` and let `mend()` fill it in.
 - To try a late game, set `window.PREVIEW = true` in the console and open the menu.
-- The check does not open the page. Say so when a change to `index.html` was not seen in a browser.
+- `test/page.test.js` plays the page in Chrome like a player: taps, cards and the saved game. The page script is sealed in a block, so tests cannot reach its variables. A change to something a player does gets a step in that test.
+- The test checks that things work, not how they look. Say so when new art or layout was not looked at.
