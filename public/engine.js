@@ -67,11 +67,12 @@
   const stars = (id, best) => !best ? 0 : 1 + (best >= starSize(id, 2)) + (best >= starSize(id, 3));
 
   const fresh = () => ({ xp: 0, coins: 0, up: { rod: 0, float: 0, bait: 0, creel: 0, hook: 0, charm: 0 }, book: {}, spot: 0, creel: [], relax: false, seen: 0, carry: 0, sound: true, nature: true, motion: null, told: false,
-    tally: { hand: 0, jump: 0, fight: 0, feed: 0, pet: 0, gold: 0, req: 0, sets: 0 }, pals: {}, won: {}, unlock: {}, board: null, lucky: 0 });
+    tally: { hand: 0, jump: 0, fight: 0, feed: 0, pet: 0, gold: 0, req: 0, sets: 0, gave: 0 }, pals: {}, won: {}, unlock: {}, board: null, lucky: 0, hood: {} });
   // Fills in anything an older save does not have yet.
   function mend(s) {
     const f = fresh(); for (const k in f) if (s[k] === undefined || s[k] === null && f[k] !== null && k !== 'board') s[k] = f[k];
     for (const k of ['up', 'tally']) s[k] = Object.assign(f[k], s[k]);
+    if (typeof s.hood !== 'object' || Array.isArray(s.hood)) s.hood = {};
     for (const k in s.up) s.up[k] = Math.max(0, Math.min(SHOP[k] ? SHOP[k].cost.length : 0, Math.floor(s.up[k]) || 0));
     if (!SPOTS[s.spot] || level(s.xp).l < SPOTS[s.spot].need) s.spot = 0;
     return s;
@@ -101,6 +102,12 @@
   // Lucky bait: ten more minutes of triple golden fish odds.
   function lure(s) { if (s.coins < LUCKY_BAIT) return false; s.coins -= LUCKY_BAIT; s.lucky += LUCKY; return true; }
   function buy(s, k) { const c = SHOP[k].cost[s.up[k]]; if (c === undefined || s.coins < c) return false; s.coins -= c; s.up[k]++; return true; }
+
+  /* ---------- neighbors: one animal at home at each place, asking for fish ---------- */
+  const NEIGHBORS = [['heron', 'heron', 'reed'], ['beaver', 'beaver', 'plaid'], ['otter', 'otter', 'shell'], ['king', 'kingfisher', 'feather'], ['gull', 'gull', 'sailor'], ['fox', 'arctic fox', 'fur']].map(([id, name, hat], spot) => ({ id, name, spot, hat }));
+  // Friendship: level 1 to 15. Each level takes a little more than the last, 266 points in all.
+  const BEST = 15, bondStep = l => 4 + 2 * l;
+  function bond(pts) { let l = 1; while (l < BEST && pts >= bondStep(l)) pts -= bondStep(l++); return { l, into: l === BEST ? 1 : pts, of: l === BEST ? 1 : bondStep(l) }; }
 
   /* ---------- goals: daily requests, badges and visitors ---------- */
   const total = s => Object.values(s.book).reduce((a, b) => a + b.n, 0), kinds = s => Object.keys(s.book).length;
@@ -189,6 +196,6 @@
     return b.p >= 1 ? 'win' : b.p <= 0 ? 'lose' : '';
   }
   const api = { FISH, BY, SPOTS, RARE, SHOP, PRICE, NEAR, AWAY, MAX, LUCKY, LUCKY_BAIT, HATS, PALS, phase, fits, pool, roll, bite, worth, gain, level, stars, starSize, starCount, goldKinds, goldOdds, fresh, mend, stat, room, land, rest, away, empty, buy, lure,
-    board, ask, refresh, note, badges, fight, pull };
+    board, ask, refresh, note, badges, fight, pull, NEIGHBORS, BEST, bond };
   if (typeof module !== 'undefined') module.exports = api; else root.Pond = api;
 })(this);

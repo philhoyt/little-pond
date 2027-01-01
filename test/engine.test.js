@@ -50,4 +50,10 @@ for (const day of ['1', '2', '3', '4', '5']) for (const lv of [1, 20, 50]) for (
 const lucky = E.mend(E.fresh()); let plain = 0, shiny = 0; for (let i = 0; i < 30000; i++) if (E.bite(lucky, 'd', R).gold) plain++; lucky.lucky = 60; for (let i = 0; i < 30000; i++) if (E.bite(lucky, 'd', R).gold) shiny++;
 assert(plain > 150 && plain < 400 && shiny > plain * 2); assert(E.worth('perch', 10, true) > E.worth('perch', 10) * 4); assert(!E.rest(Object.assign(lucky, { relax: true }), 'd', R).gold);
 lucky.coins = E.LUCKY_BAIT; lucky.lucky = 0; assert(E.lure(lucky) && lucky.lucky === E.LUCKY && lucky.coins === 0 && !E.lure(lucky));
+
+// Neighbors: one at home at every place, and friendship runs from level 1 to 15 on 266 points.
+assert.strictEqual(E.NEIGHBORS.length, E.SPOTS.length); E.NEIGHBORS.forEach((n, i) => assert.strictEqual(n.spot, i)); assert.strictEqual(new Set(E.NEIGHBORS.map(n => n.id)).size, 6);
+assert.strictEqual(E.bond(0).l, 1); assert.strictEqual(E.bond(5).l, 1); assert.strictEqual(E.bond(6).l, 2); assert.strictEqual(E.bond(265).l, 14); assert.strictEqual(E.bond(266).l, 15); assert.strictEqual(E.bond(9999).l, 15);
+// A save from before neighbors gains a place to keep them and loses nothing.
+assert.deepStrictEqual(old.hood, {}); assert.strictEqual(old.tally.gave, 0); assert.strictEqual(Object.keys(old.book).length, 36); assert.deepStrictEqual(E.mend({ hood: 'junk' }).hood, {});
 console.log('ok');
