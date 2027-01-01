@@ -509,8 +509,10 @@ function press(x, y) {
     }
     if (st !== 'show' && onPail(x, y)) {
       if (!S.creel.length) return say('The pail is empty. Relax for a bit to fill it.', 2200); const who = hungry(); if (who < 0) return;
-      const i = S.creel.reduce((m, q, i) => E.worth(...q) < E.worth(...S.creel[m]) ? i : m, 0), [id] = S.creel.splice(i, 1)[0]; feed(who, id, l.pail[0], l.pail[1] - 8); keep(); return hud();
+      // The cheapest fish goes first, and one a neighbor is waiting for goes last.
+      const saved = E.wanted(S), every = S.creel.map((q, i) => i), spare = every.filter(i => !saved.has(i)), from = spare.length ? spare : every, i = from.reduce((m, i) => E.worth(...S.creel[i]) < E.worth(...S.creel[m]) ? i : m, from[0]), [id] = S.creel.splice(i, 1)[0]; feed(who, id, l.pail[0], l.pail[1] - 8); keep(); return hud();
     }
+    if (st !== 'show' && onPal(x, y)) return neighbor('');
     if (st === 'idle' && onMe(x, y)) return wardrobe();
   }
   if (leap && st !== 'show' && st !== 'fight' && st !== 'bite') { const q = leapAt(now()); if (Math.hypot(x - q[0], y - q[1]) < 19) return snatch(q); }
@@ -914,7 +916,7 @@ const fox = f => lumpy('fox' + f, 24, 26, (lump, px) => {
   px(15, 6 + f, '#1c1020'); px(19, 8 + f, '#1c1020'); px(10, 20, D[0], 3); px(14, 20, D[0], 3); px(13, 12, D[1], 3);
 });
 const HOME = { heron, beaver, otter: otterHome, king: kingHome, gull, fox };
-const perch = () => [19, l.dock - 1]; // Where the neighbor's feet are, in the reeds left of the dock.
+const perch = () => [19, l.dock - 1], onPal = (x, y) => Math.abs(x - perch()[0]) < 16 && y > l.dock - 36 && y < l.dock + 3; // Where the neighbor's feet are, in the reeds left of the dock.
 function pals(t) {
   let P = S.pals; const { W, sea, mid, dock } = l, G = HUE[phase()].glit, home = E.NEIGHBORS[S.spot].id, peck = !calm && Math.floor(t / 1000) % 19 === 0 ? 1 : 0;
   { const c = HOME[home](peck), [x, y] = perch(); p.drawImage(c, x - (c.width >> 1), y - c.height); if (home === 'heron') for (const q of [14, 18]) if (calm || Math.floor(t / 500 + q) % 3) dot(q - 2, dock - 3, G[1], 5); }
@@ -960,7 +962,7 @@ function draw(t) {
 (function loop() {
   requestAnimationFrame(loop);
   const t = now(), dt = Math.min(.05, (t - last) / 1000); last = t; const had = l; l = measure();
-  if (l) { if (!had || !shoal.length) restock(); probe(t); if ($('veil').hidden) update(dt, t); draw(t); nature(t); }
+  if (l) { if (!had || !shoal.length) restock(); probe(t); rounds(t); if ($('veil').hidden) update(dt, t); draw(t); nature(t); }
 })();
 
 /* ---------- words and cards ---------- */
@@ -984,8 +986,8 @@ const shut = () => { $('veil').hidden = true; };
 const busy = () => st === 'fight' || st === 'bite';
 function haul() { const m = {}; S.creel.forEach(([id, z]) => { m[id] = m[id] || [0, 0]; m[id][0]++; m[id][1] += E.worth(id, z); }); return Object.entries(m).sort((a, c) => c[1][1] - a[1][1]).map(([id, [n, v]]) => `<div><span>${n} ${E.BY[id].name}</span><span>${v}</span></div>`).join(''); }
 function creel(title) {
-  const n = S.creel.length, full = E.room(S) <= 0;
-  card(`<h2>${title || 'Creel'}</h2>${n ? `<p>${full ? 'It is full, so new fish go back in the water.' : n + ' of ' + E.stat(S, 'creel') + ' fish.'}</p><div id="haul">${haul()}</div><button class="pri" id="sell">Sell them all</button>` : '<p>Fish you catch while relaxing go in here. It keeps filling while the game is closed.</p>'}<button class="sec" id="shut">Back to the water</button>`,
+  const n = S.creel.length, full = E.room(S) <= 0, held = E.wanted(S).size;
+  card(`<h2>${title || 'Creel'}</h2>${n ? `<p>${full ? 'It is full, so new fish go back in the water.' : n + ' of ' + E.stat(S, 'creel') + ' fish.'}</p>${held ? `<p>${held === 1 ? 'A neighbor is waiting for 1 of these, so it stays.' : 'Neighbors are waiting for ' + held + ' of these, so they stay.'}</p>` : ''}<div id="haul">${haul()}</div>${n > held ? `<button class="pri" id="sell">${held ? 'Sell the rest' : 'Sell them all'}</button>` : ''}` : '<p>Fish you catch while relaxing go in here. It keeps filling while the game is closed.</p>'}<button class="sec" id="shut">Back to the water</button>`,
     { sell: () => { const v = E.empty(S); chime([784, 988, 1175]); keep(); hud(); shut(); say('Sold for ' + v + ' coins.', 1900); }, shut });
 }
 function shop() {
@@ -1031,6 +1033,27 @@ function book() {
   card(`<h2>Fish book</h2><p>${got} of ${E.FISH.length} found, ${E.starCount(S)} of ${E.FISH.length * 3} stars, ${E.goldKinds(S)} golden</p><p style="font-size:17px">Bigger fish earn more stars. The size under a fish is what its next star takes.</p><div style="display:grid;gap:8px" id="pages">${E.SPOTS.map((s, i) => `<h3>${s.name}${lv < s.need ? ', opens at level ' + s.need : ''}</h3><div id="book">${E.FISH.filter(f => f.spot === i).map(f => { const o = S.book[f.id], n = o ? E.stars(f.id, o.best) : 0; return `<div data-f="${f.id}">${o ? `<br>${f.name}<br>${starRow(n)}<small>${o.n} caught, best ${o.best} in${n < 3 ? '<br>next star ' + E.starSize(f.id, n + 1) + ' in' : ''}</small>${o.gold ? `<span class="au">Golden ${o.gold}</span>` : ''}` : `<br>${E.RARE[f.r]}<br>${WHEN[f.when]}`}</div>`; }).join('')}</div>`).join('')}</div><button class="sec" id="shut">Back to the water</button>`, { shut });
   $('card').querySelectorAll('[data-f]').forEach(e => { const id = e.dataset.f, o = S.book[id], q = pic(id, 44, o ? '' : '#cdb487', o && o.gold), c = document.createElement('canvas'); c.width = Math.max(48, q.width); c.height = 32; c.style.width = c.width * 2 + 'px'; c.getContext('2d').drawImage(q, Math.floor((c.width - q.width) / 2), Math.floor((32 - q.height) / 2)); e.firstChild.replaceWith(c); });
 }
+// A neighbor's card: how good a friend it is, what it is asking for, and a Give button for anything the creel can cover.
+const wait = ms => { const m = Math.max(1, Math.ceil(ms / 60000)); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + m % 60 + ' min' : ''); };
+let palSaid = '';
+function neighbor(said) {
+  if (said !== undefined) palSaid = said; if (E.calls(S, Date.now())) keep();
+  const nb = E.NEIGHBORS[S.spot], h = S.hood[nb.id], v = E.bond(h.pts), next = v.l < E.BEST ? E.prize(nb, v.l + 1) : null, coins = q => '+' + q.coins.toLocaleString() + ' coins';
+  const row = (q, i) => {
+    if (q.due) return `<div class="item done"><div>Thinking of what to ask next<small>Back in ${wait(q.due - Date.now())}</small></div><span>Resting</span></div>`;
+    const f = q.id && E.BY[q.id], can = !E.byHand(q) && S.creel.some(([id, size]) => E.suits(q, { id, size }, nb));
+    const how = can ? 'You have one in the creel. ' : E.byHand(q) ? 'Catch one by hand, then tap the ' + nb.name + '. ' : 'Relax here to catch one. ' + WHEN[f.when] + '. ';
+    return `<div class="item"><div>${E.want(q)}${q.n > 1 ? ' (' + q.have + ' of ' + q.n + ')' : ''}<small>${how}${coins(q)}</small></div><button class="pri" data-g="${i}"${can ? '' : ' disabled'}>Give</button></div>`;
+  };
+  card(`<h2>The ${nb.name}</h2><canvas id="pal"></canvas><p>${v.l === E.BEST ? 'Best friends' : 'Friendship ' + v.l + ' of ' + E.BEST}<span class="meter"><i style="width:${v.into / v.of * 100}%"></i></span></p>
+  ${palSaid ? `<p id="palSaid" style="color:#8a5a1c">${palSaid}</p>` : ''}<div class="list">${h.asks.map(row).join('')}</div>
+  <p style="font-size:17px">${next ? 'Next friendship level: ' + (next.hat ? 'the ' + E.HATS[next.hat].toLowerCase() + ' and ' : next.collar ? 'a collar color for your cats and ' : '') + next.coins.toLocaleString() + ' coins.' : 'There is nothing more to earn here, but the ' + nb.name + ' still likes a fish.'} A new ask comes 3 hours after one is filled.</p><button class="sec" id="shut">Back to the water</button>`, { shut });
+  const c = HOME[nb.id](0), e = $('pal'); e.width = c.width; e.height = c.height; e.style.cssText = 'width:' + c.width * 3 + 'px;margin:auto;image-rendering:pixelated'; e.getContext('2d').drawImage(c, 0, 0);
+  $('card').querySelectorAll('[data-g]').forEach(b => { b.onclick = () => { const news = E.give(S, nb.id, +b.dataset.g, Date.now()); if (!news) return; chime(news.length > 1 ? [523, 784, 1047] : [659, 880]); keep(); hud(); neighbor(news.map(n => n.text).join(' ') || 'Thank you! It would like more of those.'); }; });
+}
+// Every so often: wake asks that have rested, and keep an open neighbor card's clock right.
+var called = 0; // var, because the first frame is drawn before this line is reached.
+function rounds(t) { if (t - (called || 0) < 20000) return; called = t; if (E.calls(S, Date.now())) keep(); if (!$('veil').hidden && $('pal')) neighbor(); }
 function goals() {
   daily(); const B = S.board, meter = (a, n) => `<span class="meter"><i style="width:${Math.min(100, a / n * 100)}%"></i></span>`, all = E.badges(S), won = all.filter(b => b.done).length, met = Object.keys(S.pals).length;
   B.seen = true; mark(); keep();
@@ -1125,7 +1148,7 @@ var probed = 0; function probe(t) { if (t - (probed || 0) < 1200 || !l) return; 
 for (const c of [cv, scene]) c.addEventListener('contextrestored', redraw); addEventListener('pageshow', redraw);
 function back() { const got = E.away(S, Date.now(), hourAt, R).filter(Boolean), d = daily(), news = []; for (const c of got) news.push(...E.note(S, { k: 'catch', id: c.id, size: c.size, spot: S.spot, relax: true }, d, R)); keep(); hud(); if (got.length) creel(got.length === 1 ? 'A fish came by' : got.length + ' fish came by'); tell(news); }
 document.addEventListener('visibilitychange', () => { if (document.hidden) keep(); else { redraw(); last = now(); if (st === 'bite' || st === 'fight') { mine = null; reel(); } back(); } }); addEventListener('pagehide', keep);
-hud(); back(); mark();
+E.calls(S, Date.now()); hud(); back(); mark();
 { // Credit for what was done before goals existed, and a hello to anyone who played the smaller game.
   const news = E.note(S, { k: 'look' }, daily(), R), old = S.told && !S.big; S.big = true; keep(); hud();
   if (old) { const sum = news.reduce((a, n) => a + (n.coins || 0), 0), n = news.filter(q => q.k === 'badge').length; card(`<h2>The pond grew!</h2><div id="haul"><div>3 new places, at levels 26, 34 and 42</div><div>48 new fish, 72 in all</div><div>Stars for big fish, up to 3 each</div><div>Golden fish, with golden shadows</div><div>3 requests every day</div><div>${E.badges(S).length} badges, 4 of them with prize hats</div><div>3 shy visitors who may move in</div><div>2 new upgrades and lucky bait</div></div><p>${n ? 'You already earned ' + n + ' badges, worth ' + sum.toLocaleString() + ' coins. ' : ''}Your fish and progress are all still here. Tap Goals to see what is next.</p><button class="pri" id="shut">Back to the water</button>`, { shut }); }
@@ -1136,7 +1159,7 @@ else if (!S.dressTip && $('veil').hidden) { S.dressTip = true; keep(); say('New:
 for (const [n, id] of [['relax', 'relax'], ['creel', 'creel'], ['shop', 'shop'], ['book', 'bookBtn'], ['goals', 'goalsBtn']]) $(id).prepend(sprite('i_' + n, ART['i_' + n], true));
 document.documentElement.style.setProperty('--star', 'url(' + sprite('star', ART.star, true).toDataURL() + ')');
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-window.__pond = { lose() { for (const c of kept()) c.width = c.width; }, blank, redraw, get S() { return S; }, get st() { return st; }, get shoal() { return shoal; }, get mine() { return mine; }, get l() { return l; }, get b() { return b; }, set hold(v) { hold = v; }, set phase(v) { force = v; shoal = []; }, get auto() { return auto; }, home: (id, f) => HOME[id](f || 0), get seat() { const [x, y] = perch(); return { x: x * l.k, y: (y - 12) * l.k }; }, soon() { if (auto) auto.end = Math.min(auto.end, now() + 2300); }, jump() { leapNext = 0; }, get leap() { return leap && { x: leapAt(now())[0], y: leapAt(now())[1] }; }, get cat() { const c = live(0); return { mood: c.mood.k, whim: whim.k, hearts: hearts.length, treat: !!c.treat, meows: lastMeow, all: sitting().map(c => c.mood.k) }; }, wardrobe, cattery, hud, goals, book, shop, menu, map, backup, tell, get inbox() { return inbox.length; }, set whim(k) { whim = { k, t: now(), next: 0 }; }, set mood(k) { sitting().forEach(c => { c.mood = { k, f: 1, t: now(), next: now() + 9000 }; }); }, pic, sprite, CLIP };
+window.__pond = { lose() { for (const c of kept()) c.width = c.width; }, blank, redraw, get S() { return S; }, get st() { return st; }, get shoal() { return shoal; }, get mine() { return mine; }, get l() { return l; }, get b() { return b; }, set hold(v) { hold = v; }, set phase(v) { force = v; shoal = []; }, get auto() { return auto; }, home: (id, f) => HOME[id](f || 0), get seat() { const [x, y] = perch(); return { x: x * l.k, y: (y - 12) * l.k }; }, soon() { if (auto) auto.end = Math.min(auto.end, now() + 2300); }, jump() { leapNext = 0; }, get leap() { return leap && { x: leapAt(now())[0], y: leapAt(now())[1] }; }, get cat() { const c = live(0); return { mood: c.mood.k, whim: whim.k, hearts: hearts.length, treat: !!c.treat, meows: lastMeow, all: sitting().map(c => c.mood.k) }; }, wardrobe, cattery, neighbor, hud, goals, book, shop, menu, map, backup, tell, get inbox() { return inbox.length; }, set whim(k) { whim = { k, t: now(), next: 0 }; }, set mood(k) { sitting().forEach(c => { c.mood = { k, f: 1, t: now(), next: now() + 9000 }; }); }, pic, sprite, CLIP };
 }
 </script>
 </body>

@@ -72,6 +72,24 @@ const full = () => { const s = E.fresh(); s.xp = 5e6; s.coins = 1234; s.told = t
   await h.page.click('#menuBtn'); await h.page.click('#m2'); assert.strictEqual(await h.page.locator('#card [data-c="collar"][aria-pressed="true"]').getAttribute('data-i'), '0');
   assert(await h.page.locator('#card [data-c="collar"][data-i="8"]').isDisabled()); await h.page.click('#card [data-c="collar"][data-i="11"]'); assert.strictEqual(JSON.parse(await saved(h.page)).cats[0].collar, 11); assert.deepStrictEqual(h.errors, []); await h.ctx.close();
 
+  // Neighbors. The heron at Lily Pond wants a fish that is in the creel: tapping it opens its card, Give hands over exactly that fish, and the ask goes to rest.
+  const ns = E.mend(E.fresh()); Object.assign(ns, { told: true, big: true }); E.calls(ns, Date.now()); const want = ns.hood.heron.asks[0]; ns.hood.heron.asks[1] = { due: 1 }; // The second ask has finished resting, so a new one is due on load.
+  ns.creel = [...Array(want.n).fill([want.id, E.BY[want.id].max]), ['rockbass', 8], ['rockbass', 9]];
+  const nbr = await phone(JSON.stringify(ns)), at = async () => { const b = await nbr.page.locator('#cv').boundingBox(), s = await nbr.page.evaluate(() => __pond.seat); return [b.x + s.x, b.y + s.y]; }, game = async () => JSON.parse(await saved(nbr.page));
+  // Feeding a cat from the pail and selling the creel both leave the fish the heron is waiting for.
+  const pail = await nbr.page.evaluate(() => [__pond.l.pail[0] * __pond.l.k, __pond.l.pail[1] * __pond.l.k]), cvBox = await nbr.page.locator('#cv').boundingBox(); await nbr.page.mouse.click(cvBox.x + pail[0], cvBox.y + pail[1]);
+  await nbr.page.waitForFunction(([k, n]) => JSON.parse(localStorage.getItem(k)).creel.length === n, [KEY, want.n + 1]); assert.strictEqual((await game()).creel.filter(c => c[0] === want.id).length, want.n);
+  await nbr.page.click('#creel'); assert(/waiting for/.test(await cardText(nbr.page))); assert.strictEqual(await nbr.page.locator('#sell').innerText(), 'Sell the rest'); await nbr.page.click('#sell');
+  let g = await game(); assert.strictEqual(g.creel.length, want.n); assert(g.creel.every(c => c[0] === want.id)); const purse = g.coins; assert(purse > 0);
+  await nbr.page.mouse.click(...await at()); assert.strictEqual(await nbr.page.locator('#card h2').innerText(), 'The heron'); assert(/Friendship 1 of 15/.test(await cardText(nbr.page)));
+  assert.strictEqual(await nbr.page.locator('#card [data-g]').count(), 2, 'the rested ask did not come back'); assert(await nbr.page.locator('#card [data-g="0"]').isEnabled()); assert(await nbr.page.locator('#card [data-g="1"]').isDisabled(), 'Give was on with nothing to give');
+  for (let i = 0; i < want.n; i++) await nbr.page.click('#card [data-g="0"]');
+  g = await game(); assert.strictEqual(g.creel.length, 0); assert.strictEqual(g.coins, purse + want.coins); assert.strictEqual(g.hood.heron.pts, want.pts); assert(g.hood.heron.asks[0].due > Date.now());
+  assert(/delighted/.test(await cardText(nbr.page))); assert(/Back in (3 h|2 h 59 min)/.test(await cardText(nbr.page))); assert.strictEqual(await nbr.page.locator('#card [data-g]').count(), 1); await shut(nbr.page);
+  // The neighbor can be visited while relaxing, which is when the creel fills.
+  await nbr.page.click('#relax'); await nbr.page.mouse.click(...await at()); assert.strictEqual(await nbr.page.locator('#card h2').innerText(), 'The heron'); await shut(nbr.page); await nbr.page.click('#relax');
+  assert.deepStrictEqual(nbr.errors, []); await nbr.ctx.close();
+
   // A finished game with every visitor moved in: the book shows every fish in color and gold, every place on the map can be visited and is painted, and every neighbor has a picture.
   const b = await phone(full());
   await b.page.click('#bookBtn'); await b.page.waitForSelector('#card [data-f] canvas');
