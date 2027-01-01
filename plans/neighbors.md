@@ -4,7 +4,7 @@
 - **Stack:** plain HTML and JavaScript, no build step; rules in `public/engine.js`, page in `public/index.html`; tests are Node scripts plus one Chrome test through `playwright-core`
 - **Branch:** feat/neighbors
 - **Release impact:** routine, the save gains new fields that `mend()` fills in, and nothing is renamed or removed
-- **Status:** in progress
+- **Status:** done
 
 ## Idea
 
@@ -75,12 +75,12 @@ Two new badges, each with a coin prize: every neighbor at level 5, and every nei
 
 ### Acceptance criteria
 
-- [ ] At every open place its neighbor is on screen. Tapping it opens a card with its friendship level, two asks and the next reward. A place that is still locked has no neighbor to visit.
-- [ ] With a fitting fish in the creel, Give removes exactly one fish, and the ask, the friendship points and the coins all update. The filled ask then shows its rest time, and after 3 hours, with the game open or closed, a new ask is there.
-- [ ] With no fitting fish, Give is disabled and the card says what to do. A rare or golden ask says to catch it by hand. A fitting hand catch can be given by tapping the neighbor from the catch card, and the player does not also keep that catch's coins.
-- [ ] Reaching a friendship level pays its reward exactly once. The level 5 collar and the level 10 hat can then be chosen, and cannot before. At level 15 the card says best friends and asks still come.
-- [ ] A save from the current version loads with every fish, coin and cat intact and every neighbor at level 1 with two asks. A backup code carries friendship to another phone.
-- [ ] Setting the phone's clock back does not hand out new asks, lose asks, or break the card. `npm run check` passes, including relax and travel.
+- [x] At every open place its neighbor is on screen. Tapping it opens a card with its friendship level, two asks and the next reward. A place that is still locked has no neighbor to visit.
+- [x] With a fitting fish in the creel, Give removes exactly one fish, and the ask, the friendship points and the coins all update. The filled ask then shows its rest time, and after 3 hours, with the game open or closed, a new ask is there.
+- [x] With no fitting fish, Give is disabled and the card says what to do. A rare or golden ask says to catch it by hand. A fitting hand catch can be given by tapping the neighbor from the catch card, and the player does not also keep that catch's coins.
+- [x] Reaching a friendship level pays its reward exactly once. The level 5 collar and the level 10 hat can then be chosen, and cannot before. At level 15 the card says best friends and asks still come.
+- [x] A save from the current version loads with every fish, coin and cat intact and every neighbor at level 1 with two asks. A backup code carries friendship to another phone.
+- [x] Setting the phone's clock back does not hand out new asks, lose asks, or break the card. `npm run check` passes, including relax and travel.
 
 ## Surface area
 
@@ -130,7 +130,7 @@ Two new badges, each with a coin prize: every neighbor at level 5, and every nei
 
 ### Verify
 
-- [ ] Run the `app-verify` protocol against each acceptance criterion, then look at every place on a phone-sized screen: the neighbor, its mark, the card and the new hats
+- [x] Run the `app-verify` protocol against each acceptance criterion, then look at every place on a phone-sized screen: the neighbor, its mark, the card and the new hats
 
 ## Notes
 
@@ -154,5 +154,18 @@ Two new badges, each with a coin prize: every neighbor at level 5, and every nei
 - Art is not covered by the check. The tests prove every neighbor and hat has art and draws without an error, not that it looks right. Each art task ends with a sheet for Phil to look at.
 - The neighbor's seat overlaps the top of the cast area. The hit test has to run before the cast and must not swallow taps meant for the water beside it.
 - Rare and golden asks depend on luck. That is the reason for the rule that one ask per neighbor can always be filled from the creel.
+
+**Built on 2027-01-01.** How each acceptance criterion was checked:
+
+1. Every neighbor answers a tap: the page test visits all six places and taps each one. A locked place cannot be travelled to, and the rules test shows a new player has only the heron.
+2. Giving from the creel: page test (one fish leaves, coins and points move, the ask rests, a rested ask is back on load) and rules test (three hours and not a minute less).
+3. Nothing to give: page test (Give is disabled). Fresh catch: page test (the card waits, a tap on the heron gives it, coins are not kept twice). Removing the coin take-back made that test fail.
+4. Rewards once: rules test walks a neighbor from level 1 to 15. Locks: page test for hats and collars. Best friends: page test at Aurora Lake.
+5. Old saves and backups: page test loads a save from the first version and moves a finished game between two phones, friendship included.
+6. Clock set back: rules test. Relax and travel: still in the page test. Moving the neighbor tap below the relax guard made the test fail.
+
+Not covered by a test: how it looks. Every place, the card, the marks, the hats and the catch card were looked at in Chrome at phone size, not on a real phone. The card's clock redrawing every 20 seconds was not tested.
+
+**Changed from the plan while building:** the one-time hint is a page flag beside the existing tips, not a field in `fresh()`. The mark also shows over a neighbor while a fresh catch it asked for is on screen. Followers are now called followers in Goals and in the news line.
 
 **Tooling:** this project has `test` and `check` only. It has no typecheck, lint, format or build scripts, by design: there is no build step and the code is written in long dense lines that a formatter would rewrite wholesale. `/app-setup` is left out of this plan for that reason.
