@@ -60,6 +60,15 @@ async function landOne(page) {
   await a.page.click('#bookBtn'); await a.page.waitForSelector('#card [data-f] canvas');
   assert.strictEqual(await a.page.locator('#card [data-f]').count(), E.FISH.length); assert.strictEqual(await a.page.locator('#card [data-f] canvas').count(), E.FISH.length);
   assert.strictEqual(await a.page.locator('#card h3').count(), E.SPOTS.length); assert((await cardText(a.page)).includes('1 of ' + E.FISH.length + ' found'));
+  // A tap on a fish opens its page: where it lives, when it bites and the catches so far. Back returns to the book.
+  const mineId = Object.keys(JSON.parse(await saved(a.page)).book)[0], known = E.BY[mineId], hid = E.FISH.find(f => f.spot === 5 && f.when === 'n');
+  await a.page.click(`#card [data-f="${mineId}"]`); assert.strictEqual(await a.page.locator('#card h2').innerText(), known.name); let page1 = await cardText(a.page);
+  for (const part of [E.RARE[known.r], E.SPOTS[known.spot].name, '1 caught', 'Biting now', `from ${known.min} to ${known.max} in`]) assert(page1.includes(part), 'the fish page does not say: ' + part);
+  await a.page.click('#shut'); assert.strictEqual(await a.page.locator('#card h2').innerText(), 'Fish book'); assert.strictEqual(await a.page.locator('#card [data-f] canvas').count(), E.FISH.length);
+  // A fish not caught yet keeps its name secret but still says when and where.
+  await a.page.click(`#card [data-f="${hid.id}"]`); assert.strictEqual(await a.page.locator('#card h2').innerText(), 'Not found yet'); page1 = await cardText(a.page);
+  for (const part of ['Night', '7 pm to 5 am', E.SPOTS[5].name, 'opens at level ' + E.SPOTS[5].need]) assert(page1.includes(part), 'the page of a fish not found does not say: ' + part); assert(!page1.includes(hid.name), 'a fish not found gave its name away');
+  await a.page.click('#x'); assert.strictEqual(await a.page.locator('#card h2').innerText(), 'Fish book');
   await shut(a.page);
   // Every other card opens and closes.
   for (const [id, title] of [['shop', 'Tackle shop'], ['goalsBtn', 'Goals'], ['creel', 'Creel'], ['menuBtn', 'Little Pond']]) { await a.page.click('#' + id); assert((await a.page.locator('#card h2').first().innerText()).includes(title), id + ' did not open ' + title); await shut(a.page); }

@@ -54,7 +54,7 @@ nav button:active,.pri:active,.sec:active{transform:translateY(2px);filter:brigh
 .row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 #book{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 #book div{background:var(--paper);padding:6px 3px 8px;font-size:16px;line-height:1.12;box-shadow:inset 0 -3px 0 var(--shade)}
-#book canvas{margin:auto;max-width:100%}
+#book canvas{margin:auto;max-width:100%}#book div{cursor:pointer}
 h3{margin:4px 0 -4px;font-size:23px;text-align:left}
 #haul{display:grid;gap:5px;text-align:left;background:var(--paper);padding:10px 14px 13px;box-shadow:inset 0 -3px 0 var(--shade)}
 #haul div{display:flex;justify-content:space-between}
@@ -1038,10 +1038,18 @@ function cattery(i) {
 }
 const WHEN = { a: 'Any time', d: 'Daytime', g: 'Sunrise and sunset', n: 'Night', dg: 'Dawn to dusk', gn: 'Dusk to dawn' };
 const starRow = n => [1, 2, 3].map(i => `<i class="st${i > n ? ' off' : ''}"></i>`).join('');
-function book() {
+const HOURS = { a: 'all day and all night', d: '8 am to 4 pm', g: '5 to 8 am and 4 to 7 pm', n: '7 pm to 5 am', dg: '5 am to 7 pm', gn: '4 pm to 8 am' };
+// One fish from the book: where and when it bites, and what you have done with it. top is how far down the book was, to go back to the same spot.
+function fish(id, top) {
+  const f = E.BY[id], o = S.book[id], s = E.SPOTS[f.spot], shutAt = E.level(S.xp).l < s.need, n = o ? E.stars(id, o.best) : 0, on = E.fits(f, phase());
+  card(`<h2>${o ? f.name : 'Not found yet'}</h2><canvas id="fishPic"></canvas><p>${E.RARE[f.r]}, ${s.name}${shutAt ? ', which opens at level ' + s.need : ''}</p><div class="list"><div class="item${on ? ' done' : ''}"><div>${WHEN[f.when]}<small>Bites ${f.when === 'a' ? HOURS.a : 'from ' + HOURS[f.when]}.</small></div><span>${on ? 'Biting now' : 'Not now'}</span></div>${o ? `<div class="item"><div>${o.n} caught, best ${o.best} in<small>They run from ${f.min} to ${f.max} in.${n < 3 ? ' The next star takes ' + E.starSize(id, n + 1) + ' in.' : ''}</small></div><span>${starRow(n)}</span></div><div class="item"><div>Worth ${E.worth(id, f.min)} to ${E.worth(id, f.max)} coins<small>${o.gold ? 'You have caught ' + o.gold + ' golden.' : 'No golden one yet.'} A golden one is worth far more.</small></div></div>` : '<p>Catch one to learn its name and size.</p>'}</div><button class="sec" id="shut">Back to the book</button>`, { shut: () => book(top) });
+  const q = pic(id, 72, o ? '' : '#cdb487', o && o.gold), c = $('fishPic'); c.width = q.width + 8; c.height = q.height + 8; c.style.cssText = 'margin:auto;max-width:100%;image-rendering:pixelated;width:' + c.width * 3 + 'px'; c.getContext('2d').drawImage(q, 4, 4);
+}
+function book(top) {
   const got = Object.keys(S.book).length, lv = E.level(S.xp).l;
-  card(`<h2>Fish book</h2><p>${got} of ${E.FISH.length} found, ${E.starCount(S)} of ${E.FISH.length * 3} stars, ${E.goldKinds(S)} golden</p><p style="font-size:17px">Bigger fish earn more stars. The size under a fish is what its next star takes.</p><div style="display:grid;gap:8px" id="pages">${E.SPOTS.map((s, i) => `<h3>${s.name}${lv < s.need ? ', opens at level ' + s.need : ''}</h3><div id="book">${E.FISH.filter(f => f.spot === i).map(f => { const o = S.book[f.id], n = o ? E.stars(f.id, o.best) : 0; return `<div data-f="${f.id}">${o ? `<br>${f.name}<br>${starRow(n)}<small>${o.n} caught, best ${o.best} in${n < 3 ? '<br>next star ' + E.starSize(f.id, n + 1) + ' in' : ''}</small>${o.gold ? `<span class="au">Golden ${o.gold}</span>` : ''}` : `<br>${E.RARE[f.r]}<br>${WHEN[f.when]}`}</div>`; }).join('')}</div>`).join('')}</div><button class="sec" id="shut">Back to the water</button>`, { shut });
-  $('card').querySelectorAll('[data-f]').forEach(e => { const id = e.dataset.f, o = S.book[id], q = pic(id, 44, o ? '' : '#cdb487', o && o.gold), c = document.createElement('canvas'); c.width = Math.max(48, q.width); c.height = 32; c.style.width = c.width * 2 + 'px'; c.getContext('2d').drawImage(q, Math.floor((c.width - q.width) / 2), Math.floor((32 - q.height) / 2)); e.firstChild.replaceWith(c); });
+  card(`<h2>Fish book</h2><p>${got} of ${E.FISH.length} found, ${E.starCount(S)} of ${E.FISH.length * 3} stars, ${E.goldKinds(S)} golden</p><p style="font-size:17px">Bigger fish earn more stars. The size under a fish is what its next star takes. Tap a fish to see when it bites.</p><div style="display:grid;gap:8px" id="pages">${E.SPOTS.map((s, i) => `<h3>${s.name}${lv < s.need ? ', opens at level ' + s.need : ''}</h3><div id="book">${E.FISH.filter(f => f.spot === i).map(f => { const o = S.book[f.id], n = o ? E.stars(f.id, o.best) : 0; return `<div data-f="${f.id}" role="button" tabindex="0">${o ? `<br>${f.name}<br>${starRow(n)}<small>${o.n} caught, best ${o.best} in${n < 3 ? '<br>next star ' + E.starSize(f.id, n + 1) + ' in' : ''}</small>${o.gold ? `<span class="au">Golden ${o.gold}</span>` : ''}` : `<br>${E.RARE[f.r]}<br>${WHEN[f.when]}`}</div>`; }).join('')}</div>`).join('')}</div><button class="sec" id="shut">Back to the water</button>`, { shut });
+  $('card').querySelectorAll('[data-f]').forEach(e => { const id = e.dataset.f, o = S.book[id], q = pic(id, 44, o ? '' : '#cdb487', o && o.gold), c = document.createElement('canvas'); c.width = Math.max(48, q.width); c.height = 32; c.style.width = c.width * 2 + 'px'; c.getContext('2d').drawImage(q, Math.floor((c.width - q.width) / 2), Math.floor((32 - q.height) / 2)); e.firstChild.replaceWith(c); e.onclick = () => fish(id, $('card').scrollTop); e.onkeydown = k => { if (k.key === 'Enter') e.onclick(); }; });
+  $('card').scrollTop = top || 0;
 }
 // A neighbor's card: how good a friend it is, what it is asking for, and a Give button for anything the creel can cover.
 const wait = ms => { const m = Math.max(1, Math.ceil(ms / 60000)); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + m % 60 + ' min' : ''); };
