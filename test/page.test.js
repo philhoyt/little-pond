@@ -28,7 +28,7 @@ const saved = (page, key) => page.evaluate(k => localStorage.getItem(k), key || 
 const cardText = page => page.locator('#card').innerText();
 const shut = async page => { await page.click('#x'); await page.waitForSelector('#veil', { state: 'hidden' }); };
 // A finished game: every fish caught at its biggest, and golden.
-const full = () => { const s = E.fresh(); s.xp = 5e6; s.coins = 1234; s.told = true; s.big = true; for (const f of E.FISH) s.book[f.id] = { n: 3, best: f.max, gold: 1 }; return JSON.stringify(s); };
+const full = () => { const s = E.fresh(); s.xp = 5e6; s.coins = 1234; s.told = true; s.big = true; s.pals = { heron: 1, king: 1, otter: 1 }; for (const f of E.FISH) s.book[f.id] = { n: 3, best: f.max, gold: 1 }; return JSON.stringify(s); };
 
 (async () => {
   browser = await chromium.launch({ channel: 'chrome' });
@@ -61,11 +61,12 @@ const full = () => { const s = E.fresh(); s.xp = 5e6; s.coins = 1234; s.told = t
   for (const [id, title] of [['m1', 'Your angler'], ['m2', 'Your cats']]) { await a.page.click('#menuBtn'); await a.page.click('#' + id); await a.page.waitForSelector('#card canvas'); assert.strictEqual(await a.page.locator('#card h2').first().innerText(), title); await shut(a.page); }
   assert.deepStrictEqual(a.errors, []);
 
-  // A finished game: the book shows every fish in color and gold, and every place on the map can be visited and is painted.
+  // A finished game with every visitor moved in: the book shows every fish in color and gold, every place on the map can be visited and is painted, and every neighbor has a picture.
   const b = await phone(full());
   await b.page.click('#bookBtn'); await b.page.waitForSelector('#card [data-f] canvas');
   const n = E.FISH.length; assert((await cardText(b.page)).includes(`${n} of ${n} found, ${n * 3} of ${n * 3} stars, ${n} golden`));
   assert.strictEqual(await b.page.locator('#card .au').count(), n); await shut(b.page);
+  for (const nb of E.NEIGHBORS) for (const f of [0, 1]) assert(await b.page.evaluate(([id, f]) => { const c = __pond.home(id, f); return c.width > 8 && c.height > 8; }, [nb.id, f]), 'the ' + nb.name + ' has no picture');
   for (let i = E.SPOTS.length - 1; i >= 0; i--) {
     await b.page.click('#spot'); await b.page.click(`#card .pin[data-s="${i}"]`); await b.page.waitForSelector('#veil', { state: 'hidden' });
     assert.strictEqual(await b.page.locator('#spot').innerText(), E.SPOTS[i].name); await b.page.waitForTimeout(700); assert(await colors(b.page) > 12, E.SPOTS[i].name + ' was not painted');
