@@ -6,7 +6,9 @@ Play it at [philhoyt.github.io/little-pond](https://philhoyt.github.io/little-po
 
 Tap the water near a shadow to cast. When the bobber goes under, tap again. Rare fish start a catch bar. Relax mode fishes for you, even with the game closed. The light follows the real time of day. Dress up the angler, and keep up to four cats to pet and feed.
 
-There are 72 fish across six places. Bigger fish earn up to three stars each, and golden fish show up as golden shadows. Three requests come every day, badges track the long goals and unlock prize hats, and three shy visitors may move in for good.
+There are 72 fish across six places. Bigger fish earn up to three stars each, and golden fish show up as golden shadows. Three requests come every day, badges track the long goals and unlock prize hats, and three shy animals may start following you around.
+
+A neighbor lives at each place and asks for fish from there. Give it one from the creel, or a fresh catch, and it asks again three hours later. Each gift makes you better friends, up to level 15, and friends give coins, collar colors for the cats and hats.
 
 ## Layout
 
