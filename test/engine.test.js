@@ -56,4 +56,20 @@ assert.strictEqual(E.NEIGHBORS.length, E.SPOTS.length); E.NEIGHBORS.forEach((n, 
 assert.strictEqual(E.bond(0).l, 1); assert.strictEqual(E.bond(5).l, 1); assert.strictEqual(E.bond(6).l, 2); assert.strictEqual(E.bond(265).l, 14); assert.strictEqual(E.bond(266).l, 15); assert.strictEqual(E.bond(9999).l, 15);
 // A save from before neighbors gains a place to keep them and loses nothing.
 assert.deepStrictEqual(old.hood, {}); assert.strictEqual(old.tally.gave, 0); assert.strictEqual(Object.keys(old.book).length, 36); assert.deepStrictEqual(E.mend({ hood: 'junk' }).hood, {});
+
+// Asks: two each, only at open places, only for fish from that place that the creel can hold, and the first is always a plain one.
+const HOUR = 3600e3, nb = E.mend(E.fresh()); assert(E.calls(nb, 1e12) && !E.calls(nb, 1e12)); assert.deepStrictEqual(Object.keys(nb.hood), ['heron']); assert.strictEqual(nb.hood.heron.asks.length, 2);
+for (const n of E.NEIGHBORS) for (let i = 0; i < 400; i++) for (const lv of [1, 3, 6, 9, 15]) for (const slot of [0, 1]) {
+  const q = E.makeAsk(n, slot, i, lv, 30, 'perch'), f = E.BY[q.id]; assert(q.coins > 0 && q.pts > 1 && q.xp > 0 && E.want(q).length > 3);
+  if (!slot) assert.strictEqual(q.k, 'kind'); if (q.k === 'big') assert(lv >= 3 && q.min === E.starSize(q.id, 2)); if (q.k === 'rare') assert(lv >= 6); if (q.k === 'gold') assert(lv >= 9);
+  if (E.byHand(q)) assert(!q.id); else assert(f.spot === n.spot && f.r < 2 && q.id !== 'perch' && (q.n === 1 || q.n === 3 && f.r === 0));
+}
+assert.deepStrictEqual(E.makeAsk(E.NEIGHBORS[0], 1, 7, 9, 30), E.makeAsk(E.NEIGHBORS[0], 1, 7, 9, 30), 'the same ask every time');
+for (const k of ['kind', 'big', 'rare', 'gold']) assert([...Array(400)].some((_, i) => E.makeAsk(E.NEIGHBORS[2], 1, i, 15, 30).k === k), 'no ' + k + ' asks');
+// A filled ask rests three hours and not a minute less, with the game open or closed.
+nb.hood.heron.asks[0] = { due: 1e12 + 3 * HOUR }; assert(!E.calls(nb, 1e12 + 3 * HOUR - 1)); assert(nb.hood.heron.asks[0].due); assert(E.calls(nb, 1e12 + 3 * HOUR)); assert.strictEqual(nb.hood.heron.asks[0].k, 'kind'); assert.strictEqual(nb.hood.heron.n, 3);
+// A clock set back gives nothing new, and a rest is never more than three hours away.
+nb.hood.heron.asks[1] = { due: 1e12 + 3 * HOUR }; E.calls(nb, 1e12 - 900 * HOUR); assert.strictEqual(nb.hood.heron.asks[1].due, 1e12 - 897 * HOUR); assert.strictEqual(nb.hood.heron.n, 3); assert(nb.hood.heron.asks[0].k);
+// Every place open means every neighbor is home.
+const all = E.mend(E.fresh()); all.xp = 5e6; E.calls(all, 1e12); assert.strictEqual(Object.keys(all.hood).length, 6);
 console.log('ok');

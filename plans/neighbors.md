@@ -113,7 +113,7 @@ Two new badges, each with a coin prize: every neighbor at level 5, and every nei
 ### Rules
 
 - [x] Add `NEIGHBORS`, the level curve and `hood` to `fresh()` and `mend()` in `public/engine.js`, with tests in `test/engine.test.js`: six neighbors, one per place; 266 points reaches level 15 and no further; an old save gains `hood` and loses nothing
-- [ ] Add the ask maker and the rest timer in `public/engine.js`, with tests: asks only name fish from the neighbor's place; kind and big asks only name common and uncommon fish; kinds respect the level gates; one of the two asks is always a plain kind ask; a filled ask returns after 3 hours and not before; a clock set back gives nothing and breaks nothing; a rest is never more than 3 hours away; locked places get no asks
+- [x] Add the ask maker and the rest timer in `public/engine.js`, with tests: asks only name fish from the neighbor's place; kind and big asks only name common and uncommon fish; kinds respect the level gates; one of the two asks is always a plain kind ask; a filled ask returns after 3 hours and not before; a clock set back gives nothing and breaks nothing; a rest is never more than 3 hours away; locked places get no asks
 - [ ] Add giving in `public/engine.js`, from the creel and from a fresh catch, with tests: the right fish leaves the creel and only one; a count ask takes three gives; a rare ask refuses a creel fish; points, coins and XP are paid; each level's reward is paid once; the two badges have prizes and are won at the right moment; a level-up caused by a give is in the news; selling keeps wanted fish
 
 ### Art

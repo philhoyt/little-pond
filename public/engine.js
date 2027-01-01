@@ -108,6 +108,34 @@
   // Friendship: level 1 to 15. Each level takes a little more than the last, 266 points in all.
   const BEST = 15, bondStep = l => 4 + 2 * l;
   function bond(pts) { let l = 1; while (l < BEST && pts >= bondStep(l)) pts -= bondStep(l++); return { l, into: l === BEST ? 1 : pts, of: l === BEST ? 1 : bondStep(l) }; }
+  // Asks: each neighbor holds two, for fish from its own place. The first is always a plain one that relaxing can fill.
+  // kind: a fish, or three of a common one. big: a fish of two-star size. rare and gold: any such fish from here, and only a fresh catch will do.
+  const REST = 3 * 3600e3, PTS = { kind: 2, big: 4, rare: 6, gold: 10 }, OPENS = { big: 3, rare: 6, gold: 9 };
+  const byHand = q => q.k === 'rare' || q.k === 'gold';
+  // Only common and uncommon fish ever reach the creel, so those are the only ones asked for by name.
+  const askable = nb => FISH.filter(f => f.spot === nb.spot && f.r < 2);
+  function makeAsk(nb, slot, serial, lv, mine, not) {
+    const r = seeded('ask ' + nb.id + ' ' + serial), int = n => Math.floor(r() * n), kinds = slot ? ['kind', ...Object.keys(OPENS).filter(k => lv >= OPENS[k])] : ['kind'];
+    const k = kinds[int(kinds.length)], pool = askable(nb).filter(f => f.id !== not), f = pool[int(pool.length)], far = 1 + nb.spot * .8, q = { k, n: 1, have: 0 };
+    if (k === 'kind') { q.id = f.id; if (!f.r && r() < .35) q.n = 3; q.coins = worth(f.id, (f.min + f.max) / 2) * 3 * q.n; }
+    if (k === 'big') { q.id = f.id; q.min = starSize(f.id, 2); q.coins = worth(f.id, q.min) * 4; }
+    if (k === 'rare') q.coins = COIN[2] * far * 3; if (k === 'gold') q.coins = COIN[1] * far * GOLD_COINS * 3;
+    q.pts = q.n > 1 ? 3 : PTS[k]; q.coins = Math.round(q.coins / 5) * 5; q.xp = Math.round(step(Math.min(mine, MAX - 1)) * .01 * q.pts);
+    return q;
+  }
+  // Gives every neighbor at an open place its asks, and wakes the ones that have rested. A resting ask is just { due }. Says whether anything changed.
+  function calls(s, nowMs) {
+    const lv = level(s.xp).l; let changed = false;
+    for (const nb of NEIGHBORS) if (lv >= SPOTS[nb.spot].need) {
+      const h = s.hood[nb.id] || (s.hood[nb.id] = { pts: 0, n: 0, asks: [null, null] });
+      h.asks.forEach((q, i) => {
+        if (q && q.due > nowMs + REST) { q.due = nowMs + REST; changed = true; } // A clock that was wrong and is then fixed cannot leave an ask resting for days.
+        if (!q || q.due <= nowMs) { const o = h.asks[1 - i]; h.asks[i] = makeAsk(nb, i, h.n++, bond(h.pts).l, lv, o && o.id); changed = true; }
+      });
+    }
+    return changed;
+  }
+  const want = q => q.k === 'rare' ? 'Any rare or legendary fish from here' : q.k === 'gold' ? 'Any golden fish from here' : q.k === 'big' ? BY[q.id].name + ', ' + q.min + ' in or bigger' : (q.n > 1 ? q.n + ' ' : '') + BY[q.id].name;
 
   /* ---------- goals: daily requests, badges and visitors ---------- */
   const total = s => Object.values(s.book).reduce((a, b) => a + b.n, 0), kinds = s => Object.keys(s.book).length;
@@ -196,6 +224,6 @@
     return b.p >= 1 ? 'win' : b.p <= 0 ? 'lose' : '';
   }
   const api = { FISH, BY, SPOTS, RARE, SHOP, PRICE, NEAR, AWAY, MAX, LUCKY, LUCKY_BAIT, HATS, PALS, phase, fits, pool, roll, bite, worth, gain, level, stars, starSize, starCount, goldKinds, goldOdds, fresh, mend, stat, room, land, rest, away, empty, buy, lure,
-    board, ask, refresh, note, badges, fight, pull, NEIGHBORS, BEST, bond };
+    board, ask, refresh, note, badges, fight, pull, NEIGHBORS, BEST, bond, REST, byHand, makeAsk, calls, want };
   if (typeof module !== 'undefined') module.exports = api; else root.Pond = api;
 })(this);
