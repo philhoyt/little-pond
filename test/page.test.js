@@ -29,7 +29,7 @@ const saved = (page, key) => page.evaluate(k => localStorage.getItem(k), key || 
 const cardText = page => page.locator('#card').innerText();
 const shut = async page => { await page.click('#x'); await page.waitForSelector('#veil', { state: 'hidden' }); };
 // A finished game: every fish caught at its biggest, and golden.
-const full = () => { const s = E.fresh(); s.xp = 5e6; s.coins = 1234; s.told = true; s.big = true; s.pals = { heron: 1, king: 1, otter: 1 }; for (const f of E.FISH) s.book[f.id] = { n: 3, best: f.max, gold: 1 }; return JSON.stringify(s); };
+const full = () => { const s = E.fresh(); s.xp = 5e6; s.coins = 1234; s.told = true; s.big = true; s.pals = { heron: 1, king: 1, otter: 1 }; s.hood = { fox: { pts: 266, n: 0, asks: [null, null] } }; for (const f of E.FISH) s.book[f.id] = { n: 3, best: f.max, gold: 1 }; return JSON.stringify(s); };
 
 // Casts, waits for the bobber to go under and taps again, until a fish is landed. Gives back a way to tap the same water again.
 async function landOne(page) {
@@ -117,6 +117,9 @@ async function landOne(page) {
   for (let i = E.SPOTS.length - 1; i >= 0; i--) {
     await b.page.click('#spot'); await b.page.click(`#card .pin[data-s="${i}"]`); await b.page.waitForSelector('#veil', { state: 'hidden' });
     assert.strictEqual(await b.page.locator('#spot').innerText(), E.SPOTS[i].name); await b.page.waitForTimeout(700); assert(await colors(b.page) > 12, E.SPOTS[i].name + ' was not painted');
+    // The neighbor who lives here answers a tap with its card and two asks. The fox is already a best friend and still asks.
+    const bb = await b.page.locator('#cv').boundingBox(), bs = await b.page.evaluate(() => __pond.seat); await b.page.mouse.click(bb.x + bs.x, bb.y + bs.y);
+    assert.strictEqual(await b.page.locator('#card h2').innerText(), 'The ' + E.NEIGHBORS[i].name); assert.strictEqual(await b.page.locator('#card [data-g]').count(), 2); assert((await cardText(b.page)).includes(i === 5 ? 'Best friends' : 'Friendship 1 of 15')); await shut(b.page);
   }
   assert.deepStrictEqual(b.errors, []);
 
@@ -136,7 +139,7 @@ async function landOne(page) {
   await c.page.click('#menuBtn'); await c.page.click('#a4'); await c.page.fill('#in', 'not a game'); await c.page.click('#load'); assert(/not a saved game/.test(await c.page.locator('#load').innerText()));
   await c.page.fill('#in', code); await c.page.click('#load'); assert(/Tap again/.test(await c.page.locator('#load').innerText()));
   await Promise.all([c.page.waitForNavigation(), c.page.click('#load')]); await drawn(c.page);
-  const moved = JSON.parse(await saved(c.page)); assert.strictEqual(Object.keys(moved.book).length, n); assert.strictEqual(moved.coins, before.coins); assert.strictEqual(moved.xp, before.xp); assert.deepStrictEqual(moved.won, before.won); assert.deepStrictEqual(moved.cats, before.cats); assert.deepStrictEqual(moved.look, before.look);
+  const moved = JSON.parse(await saved(c.page)); assert.strictEqual(Object.keys(moved.book).length, n); assert.strictEqual(moved.coins, before.coins); assert.strictEqual(moved.xp, before.xp); assert.deepStrictEqual(moved.won, before.won); assert.deepStrictEqual(moved.cats, before.cats); assert.deepStrictEqual(moved.look, before.look); assert.deepStrictEqual(moved.hood, before.hood); assert.strictEqual(Object.keys(moved.hood).length, 6); assert.strictEqual(moved.hood.fox.pts, 266);
   assert(await saved(c.page, KEY + '-before-load'), 'the game that was replaced was not kept');
   await c.page.click('#bookBtn'); assert((await cardText(c.page)).includes(`${n} of ${n} found`)); assert.deepStrictEqual(c.errors, []);
 
@@ -144,7 +147,8 @@ async function landOne(page) {
   const small = { xp: 9000, coins: 50, up: { rod: 1, float: 0, bait: 2, creel: 1 }, book: { bluegill: { n: 9, best: 8 }, koi: { n: 1, best: 20 } }, spot: 0, creel: [], relax: false, seen: 1, sound: true, told: true };
   const d = await phone(JSON.stringify(small));
   await d.page.waitForSelector('#veil:not([hidden])'); assert((await cardText(d.page)).includes(E.FISH.length + ' in all')); await shut(d.page);
-  await d.page.click('#bookBtn'); assert((await cardText(d.page)).includes('2 of ' + E.FISH.length + ' found')); assert.deepStrictEqual(d.errors, []);
+  await d.page.click('#bookBtn'); assert((await cardText(d.page)).includes('2 of ' + E.FISH.length + ' found'));
+  const grown = JSON.parse(await saved(d.page)); assert.strictEqual(grown.coins >= 50, true); assert.strictEqual(grown.hood.heron.pts, 0); assert.strictEqual(grown.hood.heron.asks.filter(q => q && q.k).length, 2, 'an old save did not get its neighbor'); assert.deepStrictEqual(d.errors, []);
 
   // Someone who already plays is told about neighbors once. A brand-new player is not, yet.
   const told = Object.assign(E.fresh(), { told: true, big: true, dressTip: true }), t1 = await phone(JSON.stringify(told));

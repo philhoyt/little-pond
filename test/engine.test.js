@@ -55,7 +55,7 @@ lucky.coins = E.LUCKY_BAIT; lucky.lucky = 0; assert(E.lure(lucky) && lucky.lucky
 assert.strictEqual(E.NEIGHBORS.length, E.SPOTS.length); E.NEIGHBORS.forEach((n, i) => assert.strictEqual(n.spot, i)); assert.strictEqual(new Set(E.NEIGHBORS.map(n => n.id)).size, 6);
 assert.strictEqual(E.bond(0).l, 1); assert.strictEqual(E.bond(5).l, 1); assert.strictEqual(E.bond(6).l, 2); assert.strictEqual(E.bond(265).l, 14); assert.strictEqual(E.bond(266).l, 15); assert.strictEqual(E.bond(9999).l, 15);
 // A save from before neighbors gains a place to keep them and loses nothing.
-assert.deepStrictEqual(old.hood, {}); assert.strictEqual(old.tally.gave, 0); assert.strictEqual(Object.keys(old.book).length, 36); assert.deepStrictEqual(E.mend({ hood: 'junk' }).hood, {});
+assert.deepStrictEqual(old.hood, {}); assert.strictEqual(old.tally.gave, 0); assert.strictEqual(Object.keys(old.book).length, 36); assert.deepStrictEqual(E.mend({ hood: 'junk' }).hood, {}); assert.deepStrictEqual(Object.keys(E.mend({ hood: { heron: { pts: 4, n: 2, asks: [null, null] }, fox: { pts: 'x' }, otter: { pts: 1, n: 1, asks: [] }, moose: { pts: 1, n: 1, asks: [null, null] } } }).hood), ['heron']);
 
 // Asks: two each, only at open places, only for fish from that place that the creel can hold, and the first is always a plain one.
 const HOUR = 3600e3, nb = E.mend(E.fresh()); assert(E.calls(nb, 1e12) && !E.calls(nb, 1e12)); assert.deepStrictEqual(Object.keys(nb.hood), ['heron']); assert.strictEqual(nb.hood.heron.asks.length, 2);

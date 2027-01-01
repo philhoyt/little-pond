@@ -73,6 +73,8 @@
     const f = fresh(); for (const k in f) if (s[k] === undefined || s[k] === null && f[k] !== null && k !== 'board') s[k] = f[k];
     for (const k of ['up', 'tally']) s[k] = Object.assign(f[k], s[k]);
     if (typeof s.hood !== 'object' || Array.isArray(s.hood)) s.hood = {};
+    // A neighbor's record that is the wrong shape starts over, so a bad backup cannot break its card.
+    for (const k in s.hood) { const h = s.hood[k]; if (!h || !(h.pts >= 0) || !(h.n >= 0) || !Array.isArray(h.asks) || h.asks.length !== 2 || !NEIGHBORS.some(n => n.id === k)) delete s.hood[k]; }
     for (const k in s.up) s.up[k] = Math.max(0, Math.min(SHOP[k] ? SHOP[k].cost.length : 0, Math.floor(s.up[k]) || 0));
     if (!SPOTS[s.spot] || level(s.xp).l < SPOTS[s.spot].need) s.spot = 0;
     return s;
