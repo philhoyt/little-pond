@@ -98,7 +98,8 @@
     for (let i = 0; i < n; i++) got.push(rest(s, phase(hourAt(s.seen + (i + 1) * every)), rnd));
     return got;
   }
-  function empty(s) { const n = s.creel.reduce((a, [id, z]) => a + worth(id, z), 0); s.coins += n; s.creel = []; return n; }
+  // Sells the creel, but keeps any fish a neighbor is waiting for.
+  function empty(s) { const keep = wanted(s); let n = 0; s.creel = s.creel.filter(([id, z], i) => keep.has(i) || (n += worth(id, z), false)); s.coins += n; return n; }
   // Lucky bait: ten more minutes of triple golden fish odds.
   function lure(s) { if (s.coins < LUCKY_BAIT) return false; s.coins -= LUCKY_BAIT; s.lucky += LUCKY; return true; }
   function buy(s, k) { const c = SHOP[k].cost[s.up[k]]; if (c === undefined || s.coins < c) return false; s.coins -= c; s.up[k]++; return true; }
@@ -107,6 +108,7 @@
   const NEIGHBORS = [['heron', 'heron', 'reed'], ['beaver', 'beaver', 'plaid'], ['otter', 'otter', 'shell'], ['king', 'kingfisher', 'feather'], ['gull', 'gull', 'sailor'], ['fox', 'arctic fox', 'fur']].map(([id, name, hat], spot) => ({ id, name, spot, hat }));
   // Friendship: level 1 to 15. Each level takes a little more than the last, 266 points in all.
   const BEST = 15, bondStep = l => 4 + 2 * l;
+  const friends = (s, l) => NEIGHBORS.filter(n => s.hood[n.id] && bond(s.hood[n.id].pts).l >= l).length;
   function bond(pts) { let l = 1; while (l < BEST && pts >= bondStep(l)) pts -= bondStep(l++); return { l, into: l === BEST ? 1 : pts, of: l === BEST ? 1 : bondStep(l) }; }
   // Asks: each neighbor holds two, for fish from its own place. The first is always a plain one that relaxing can fill.
   // kind: a fish, or three of a common one. big: a fish of two-star size. rare and gold: any such fish from here, and only a fresh catch will do.
@@ -135,6 +137,34 @@
     }
     return changed;
   }
+  const suits = (q, c, nb) => !!q && !q.due && BY[c.id].spot === nb.spot && { kind: c.id === q.id, big: c.id === q.id && c.size >= q.min, rare: BY[c.id].r > 1, gold: !!c.gold }[q.k];
+  // The creel fish that fit an ask, cheapest first, as places in the creel.
+  const fitting = (s, q, nb, skip) => byHand(q) ? [] : s.creel.map(([id, size], i) => ({ i, id, size })).filter(c => !(skip && skip.has(c.i)) && suits(q, c, nb)).sort((a, b) => worth(a.id, a.size) - worth(b.id, b.size)).map(c => c.i);
+  // The places in the creel of fish some neighbor is waiting for. Selling and feeding the cats leave these alone.
+  function wanted(s) {
+    const keep = new Set();
+    for (const nb of NEIGHBORS) for (const q of s.hood[nb.id] ? s.hood[nb.id].asks : []) if (q && !q.due) fitting(s, q, nb, keep).slice(0, q.n - q.have).forEach(i => keep.add(i));
+    return keep;
+  }
+  // How many of a neighbor's asks could be given something from the creel right now.
+  const ready = (s, id) => { const nb = NEIGHBORS.find(n => n.id === id), h = s.hood[id]; return h ? h.asks.filter(q => q && !q.due && fitting(s, q, nb).length).length : 0; };
+  // What a friendship level pays. Every level pays coins; level 5 adds a collar color and level 10 a hat.
+  const prize = (nb, l) => ({ coins: l === BEST ? 20000 : 100 * l * (nb.spot + 1), collar: l === 5 ? nb.id : '', hat: l === 10 ? nb.hat : '' });
+  // Hands a neighbor a fish for one of its asks. c is a fresh catch: { id, size, gold }. Without c the fish comes out of the creel.
+  // Returns the news, which is empty while a three-fish ask is part done, or null when nothing fits.
+  function give(s, id, slot, nowMs, c) {
+    const nb = NEIGHBORS.find(n => n.id === id), h = s.hood[id], q = h && h.asks[slot]; if (!q || q.due) return null;
+    if (c) { if (!suits(q, c, nb)) return null; } else { const i = fitting(s, q, nb)[0]; if (i === undefined) return null; s.creel.splice(i, 1); }
+    s.tally.gave++; if (++q.have < q.n) return [];
+    const was = bond(h.pts).l, lv = level(s.xp).l, news = [{ k: 'ask', id, text: 'The ' + nb.name + ' is delighted! +' + q.coins.toLocaleString() + ' coins', coins: q.coins }];
+    h.pts += q.pts; s.coins += q.coins; s.xp += q.xp; h.asks[slot] = { due: nowMs + REST };
+    for (let l = was + 1; l <= bond(h.pts).l; l++) {
+      const p = prize(nb, l); s.coins += p.coins; if (p.collar) s.unlock['collar-' + p.collar] = 1; if (p.hat) s.unlock[p.hat] = 1;
+      news.push({ k: 'bond', id, l, coins: p.coins, text: (l === BEST ? 'Best friends with the ' + nb.name + '!' : 'The ' + nb.name + ' likes you more: friendship ' + l + '!') + (p.hat ? ' New hat: ' + HATS[p.hat] : p.collar ? ' New collar color' : '') + ' +' + p.coins.toLocaleString() + ' coins' });
+    }
+    award(s, news); if (level(s.xp).l > lv) news.push({ k: 'level', l: level(s.xp).l, text: 'Level ' + level(s.xp).l + '!' });
+    return news;
+  }
   const want = q => q.k === 'rare' ? 'Any rare or legendary fish from here' : q.k === 'gold' ? 'Any golden fish from here' : q.k === 'big' ? BY[q.id].name + ', ' + q.min + ' in or bigger' : (q.n > 1 ? q.n + ' ' : '') + BY[q.id].name;
 
   /* ---------- goals: daily requests, badges and visitors ---------- */
@@ -155,9 +185,10 @@
     ['req1', 'Good neighbor', 'Finish 15 requests', 15, s => s.tally.req, coins(4000)], ['req2', 'Pillar of the pond', 'Finish 100 requests', 100, s => s.tally.req, coins(40000)],
     ['set', 'Perfect week', 'Finish all three requests on 7 days', 7, s => s.tally.sets, coins(10000)],
     ['lv1', 'Seasoned', 'Reach level 25', 25, s => level(s.xp).l, coins(2500)], ['lv2', 'Master angler', 'Reach level ' + MAX, MAX, s => level(s.xp).l, coins(50000)],
-    ['pals', 'Good company', 'Meet all three visitors', 3, s => Object.keys(s.pals).length, coins(25000)]
+    ['pals', 'Good company', 'Meet all three visitors', 3, s => Object.keys(s.pals).length, coins(25000)],
+    ['bond1', 'Welcome wagon', 'Reach friendship 5 with every neighbor', NEIGHBORS.length, s => friends(s, 5), coins(15000)], ['bond2', 'Best friends', 'Reach friendship ' + BEST + ' with every neighbor', NEIGHBORS.length, s => friends(s, BEST), coins(100000)]
   ].map(([id, name, what, goal, have, prize]) => ({ id, name, what, goal, have, prize }));
-  const HATS = { captain: 'Captain cap', flowers: 'Flower crown', crown: 'Crown', fishhat: 'Fish hat' };
+  const HATS = { captain: 'Captain cap', flowers: 'Flower crown', crown: 'Crown', fishhat: 'Fish hat', reed: 'Reed hat', plaid: 'Plaid cap', shell: 'Shell hat', feather: 'Feather cap', sailor: 'Sailor hat', fur: 'Fur hat' };
   // Visitors turn up by chance and then stay for good.
   const PALS = [
     { id: 'heron', name: 'heron', how: 'Comes to anglers who fish by hand', odds: 1 / 300, on: e => e.hand && !e.jump },
@@ -185,6 +216,13 @@
     if (q.k === 'mix') { if (fish && !q.seen.includes(e.id)) { q.seen.push(e.id); return 1; } return 0; }
     return { spot: fish && e.spot === q.spot, kind: fish && e.id === q.id, rare: fish && BY[e.id] && BY[e.id].r > 1, jump: fish && e.jump, feed: e.k === 'feed', star: fish && stars(e.id, e.size) > 1, hand: fish && e.hand, pet: e.k === 'pet' }[q.k] ? 1 : 0;
   };
+  // Hands out any badge that has just been earned, and adds it to the news.
+  function award(s, news) {
+    for (const b of BADGES) if (!s.won[b.id] && b.have(s) >= b.goal) {
+      s.won[b.id] = 1; if (b.prize.coins) s.coins += b.prize.coins; if (b.prize.hat) s.unlock[b.prize.hat] = 1;
+      news.push({ k: 'badge', id: b.id, text: 'Badge: ' + b.name + '! ' + (b.prize.hat ? 'New hat: ' + HATS[b.prize.hat] : '+' + b.prize.coins.toLocaleString() + ' coins'), coins: b.prize.coins || 0 });
+    }
+  }
   // Tell the goals about something that happened. Returns the news: finished requests, new badges, visitors, levels.
   // e: { k: 'catch', id, size, spot, hand, jump, fight, gold, relax } or { k: 'feed' } or { k: 'pet' } or { k: 'look' }.
   function note(s, e, day, rnd) {
@@ -196,10 +234,7 @@
       for (const q of B.list) if (!q.done) { q.have = Math.min(q.n, q.have + counts(q, e)); if (q.have >= q.n) { q.done = true; T.req++; s.coins += q.coins; s.xp += q.xp; news.push({ k: 'req', text: 'Request done! +' + q.coins.toLocaleString() + ' coins', coins: q.coins }); } }
       if (B.list.every(q => q.done)) { B.set = true; T.sets++; s.lucky = LUCKY; const c = B.list[0].coins * 2; s.coins += c; news.push({ k: 'set', text: 'All three done! +' + c.toLocaleString() + ' coins and 10 lucky minutes', coins: c }); }
     }
-    for (const b of BADGES) if (!s.won[b.id] && b.have(s) >= b.goal) {
-      s.won[b.id] = 1; if (b.prize.coins) s.coins += b.prize.coins; if (b.prize.hat) s.unlock[b.prize.hat] = 1;
-      news.push({ k: 'badge', id: b.id, text: 'Badge: ' + b.name + '! ' + (b.prize.hat ? 'New hat: ' + HATS[b.prize.hat] : '+' + b.prize.coins.toLocaleString() + ' coins'), coins: b.prize.coins || 0 });
-    }
+    award(s, news);
     const now = level(s.xp).l; if (now > lv) news.push({ k: 'level', l: now, text: 'Level ' + now + '!' });
     return news;
   }
@@ -224,6 +259,6 @@
     return b.p >= 1 ? 'win' : b.p <= 0 ? 'lose' : '';
   }
   const api = { FISH, BY, SPOTS, RARE, SHOP, PRICE, NEAR, AWAY, MAX, LUCKY, LUCKY_BAIT, HATS, PALS, phase, fits, pool, roll, bite, worth, gain, level, stars, starSize, starCount, goldKinds, goldOdds, fresh, mend, stat, room, land, rest, away, empty, buy, lure,
-    board, ask, refresh, note, badges, fight, pull, NEIGHBORS, BEST, bond, REST, byHand, makeAsk, calls, want };
+    board, ask, refresh, note, badges, fight, pull, NEIGHBORS, BEST, bond, REST, byHand, makeAsk, calls, want, suits, wanted, ready, prize, give };
   if (typeof module !== 'undefined') module.exports = api; else root.Pond = api;
 })(this);

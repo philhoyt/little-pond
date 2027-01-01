@@ -72,4 +72,32 @@ nb.hood.heron.asks[0] = { due: 1e12 + 3 * HOUR }; assert(!E.calls(nb, 1e12 + 3 *
 nb.hood.heron.asks[1] = { due: 1e12 + 3 * HOUR }; E.calls(nb, 1e12 - 900 * HOUR); assert.strictEqual(nb.hood.heron.asks[1].due, 1e12 - 897 * HOUR); assert.strictEqual(nb.hood.heron.n, 3); assert(nb.hood.heron.asks[0].k);
 // Every place open means every neighbor is home.
 const all = E.mend(E.fresh()); all.xp = 5e6; E.calls(all, 1e12); assert.strictEqual(Object.keys(all.hood).length, 6);
+
+// Giving from the creel: exactly one fish leaves, the cheapest that fits, and the ask pays and goes to rest.
+const g = E.mend(E.fresh()); E.calls(g, 1e12); const H = g.hood.heron; H.asks = [{ k: 'kind', id: 'perch', n: 1, have: 0, coins: 40, xp: 5, pts: 2 }, { k: 'kind', id: 'bluegill', n: 3, have: 0, coins: 90, xp: 7, pts: 3 }];
+assert.strictEqual(E.give(g, 'heron', 0, 1e12), null, 'nothing to give yet'); assert.strictEqual(E.ready(g, 'heron'), 0);
+g.creel = [['perch', 12], ['bluegill', 5], ['perch', 7], ['rockbass', 8], ['bluegill', 6]]; assert.strictEqual(E.ready(g, 'heron'), 2); assert.deepStrictEqual([...E.wanted(g)].sort(), [1, 2, 4]);
+let told = E.give(g, 'heron', 0, 1e12); assert(told.some(n => n.k === 'ask')); assert.deepStrictEqual(g.creel, [['perch', 12], ['bluegill', 5], ['rockbass', 8], ['bluegill', 6]]);
+assert.strictEqual(g.coins, 40); assert.strictEqual(g.xp, 5); assert.strictEqual(H.pts, 2); assert.strictEqual(H.asks[0].due, 1e12 + E.REST); assert.strictEqual(E.give(g, 'heron', 0, 1e12), null, 'a resting ask takes nothing');
+// A three-fish ask takes three gives, and only pays on the third.
+assert.deepStrictEqual(E.give(g, 'heron', 1, 1e12), []); assert.deepStrictEqual(E.give(g, 'heron', 1, 1e12), []); assert.strictEqual(H.asks[1].have, 2); assert.strictEqual(g.coins, 40); assert.strictEqual(E.give(g, 'heron', 1, 1e12), null, 'no third bluegill');
+g.creel.push(['bluegill', 9]); assert(E.give(g, 'heron', 1, 1e12).length); assert.strictEqual(g.coins, 130); assert.strictEqual(H.pts, 5); assert.strictEqual(g.tally.gave, 4); assert.deepStrictEqual(g.creel, [['perch', 12], ['rockbass', 8]]);
+// Selling keeps a fish a neighbor is waiting for, and sells the rest.
+H.asks[0] = { k: 'big', id: 'perch', n: 1, have: 0, min: E.starSize('perch', 2), coins: 60, xp: 5, pts: 4 }; g.creel = [['perch', 8], ['perch', 13], ['rockbass', 8]];
+assert.deepStrictEqual([...E.wanted(g)], [1], 'only the big perch is wanted'); const sold = E.empty(g); assert(sold > 0); assert.deepStrictEqual(g.creel, [['perch', 13]]);
+// Rare and golden asks take only a fresh catch from that place, never a creel fish.
+H.asks[1] = { k: 'rare', n: 1, have: 0, coins: 180, xp: 9, pts: 6 }; g.creel.push(['koi', 20]); assert.strictEqual(E.give(g, 'heron', 1, 1e12), null); assert.strictEqual(E.give(g, 'heron', 1, 1e12, { id: 'pike', size: 30 }), null, 'a pike is not from here');
+assert.strictEqual(E.give(g, 'heron', 1, 1e12, { id: 'perch', size: 9 }), null); assert(E.give(g, 'heron', 1, 1e12, { id: 'koi', size: 20 })); assert.strictEqual(g.creel.length, 2, 'a fresh catch leaves the creel alone');
+H.asks[1] = { k: 'gold', n: 1, have: 0, coins: 300, xp: 9, pts: 10 }; assert.strictEqual(E.give(g, 'heron', 1, 1e12, { id: 'perch', size: 9 }), null); assert(E.give(g, 'heron', 1, 1e12, { id: 'perch', size: 9, gold: true }));
+// Each friendship level pays once: coins every time, a collar color at 5, a hat at 10, and best friends at 15.
+const f = E.mend(E.fresh()); f.xp = 5e6; E.calls(f, 1e12); E.note(f, { k: 'look' }, 'd', R); let paid = f.coins, levels = []; // The look hands out the level badges first, so only friendship pays below.
+for (let i = 0; i < 200 && E.bond(f.hood.fox.pts).l < E.BEST; i++) { f.hood.fox.asks[0] = { k: 'kind', id: 'cisco', n: 1, have: 0, coins: 0, xp: 0, pts: 2 }; const was = f.coins; for (const n of E.give(f, 'fox', 0, 1e12, { id: 'cisco', size: 10 })) if (n.k === 'bond') { levels.push(n.l); paid += n.coins; assert.strictEqual(n.coins, E.prize(E.NEIGHBORS[5], n.l).coins); } assert(f.coins >= was); }
+assert.deepStrictEqual(levels, [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]); assert.strictEqual(f.coins, paid); assert(f.unlock['collar-fox'] && f.unlock.fur && !f.unlock['collar-heron'] && !f.unlock.reed);
+f.hood.fox.asks[0] = { k: 'kind', id: 'cisco', n: 1, have: 0, coins: 0, xp: 0, pts: 2 }; assert(!E.give(f, 'fox', 0, 1e12, { id: 'cisco', size: 10 }).some(n => n.k === 'bond'), 'nothing past best friends');
+// The two friendship badges have prizes and come when every neighbor gets there, and a level earned by giving is in the news.
+assert(E.badges(f).filter(b => b.id.startsWith('bond')).every(b => /coins/.test(b.prize) && !b.done && b.have === 1));
+for (const n of E.NEIGHBORS) f.hood[n.id].pts = 265; f.hood.fox.asks[0] = { k: 'kind', id: 'cisco', n: 1, have: 0, coins: 0, xp: 0, pts: 2 }; f.hood.fox.pts = 266;
+for (const n of E.NEIGHBORS.slice(0, 5)) { f.hood[n.id].asks[0] = { k: 'rare', n: 1, have: 0, coins: 0, xp: 0, pts: 1 }; told = E.give(f, n.id, 0, 1e12, { id: E.FISH.find(q => q.spot === n.spot && q.r === 2).id, size: 99 }); }
+assert(told.some(n => n.id === 'bond2') && f.won.bond1 && f.won.bond2);
+const up = E.mend(E.fresh()); E.calls(up, 1e12); up.hood.heron.asks[0] = { k: 'kind', id: 'perch', n: 1, have: 0, coins: 0, xp: 500, pts: 2 }; assert(E.give(up, 'heron', 0, 1e12, { id: 'perch', size: 9 }).some(n => n.k === 'level' && n.l > 1));
 console.log('ok');
