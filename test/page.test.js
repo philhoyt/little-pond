@@ -59,7 +59,18 @@ const full = () => { const s = E.fresh(); s.xp = 5e6; s.coins = 1234; s.told = t
   // Every other card opens and closes.
   for (const [id, title] of [['shop', 'Tackle shop'], ['goalsBtn', 'Goals'], ['creel', 'Creel'], ['menuBtn', 'Little Pond']]) { await a.page.click('#' + id); assert((await a.page.locator('#card h2').first().innerText()).includes(title), id + ' did not open ' + title); await shut(a.page); }
   for (const [id, title] of [['m1', 'Your angler'], ['m2', 'Your cats']]) { await a.page.click('#menuBtn'); await a.page.click('#' + id); await a.page.waitForSelector('#card canvas'); assert.strictEqual(await a.page.locator('#card h2').first().innerText(), title); await shut(a.page); }
+  // Prize hats and gift collars stay locked until earned: the hat arrows skip them, their color buttons cannot be tapped, and a new cat never wears one.
+  const hatsOn = async page => { const seen = new Set(); await page.click('#menuBtn'); await page.click('#m1'); for (let i = 0; i < 20; i++) { await page.click('#card [data-k="hat"][data-d="1"]'); seen.add(await page.locator('#n-hat').innerText()); } await shut(page); return seen; };
+  const plain = await hatsOn(a.page); assert.strictEqual(plain.size, 6); for (const name of Object.values(E.HATS)) assert(!plain.has(name), name + ' could be worn before it was earned');
+  await a.page.click('#menuBtn'); await a.page.click('#m2'); assert.strictEqual(await a.page.locator('#card [data-c="collar"]').count(), 12); assert.strictEqual(await a.page.locator('#card [data-c="collar"]:disabled').count(), 6);
+  for (let i = 0; i < 3; i++) await a.page.click('#more'); await shut(a.page); const four = JSON.parse(await saved(a.page)).cats; assert.strictEqual(four.length, 4); assert(four.every(c => c.collar < 6), 'a new cat wore a gift collar');
   assert.deepStrictEqual(a.errors, []);
+  // Earned ones can be chosen, and a save wearing something it never earned has it taken off.
+  const h = await phone(JSON.stringify(Object.assign(E.fresh(), { told: true, big: true, unlock: { reed: 1, 'collar-fox': 1 }, look: { hat: 12, hatC: 0, hair: 0, hairC: 0, skin: 1, top: 0, topC: 0, legs: 0, face: 0 }, cats: [{ name: 'Fig', coat: 0, eyes: 0, collar: 8, fluff: 0 }] })));
+  await h.page.click('#menuBtn'); await h.page.click('#m1'); assert.notStrictEqual(await h.page.locator('#n-hat').innerText(), 'Shell hat'); await shut(h.page);
+  const some = await hatsOn(h.page); assert(some.has('Reed hat') && !some.has('Shell hat') && some.size === 7);
+  await h.page.click('#menuBtn'); await h.page.click('#m2'); assert.strictEqual(await h.page.locator('#card [data-c="collar"][aria-pressed="true"]').getAttribute('data-i'), '0');
+  assert(await h.page.locator('#card [data-c="collar"][data-i="8"]').isDisabled()); await h.page.click('#card [data-c="collar"][data-i="11"]'); assert.strictEqual(JSON.parse(await saved(h.page)).cats[0].collar, 11); assert.deepStrictEqual(h.errors, []); await h.ctx.close();
 
   // A finished game with every visitor moved in: the book shows every fish in color and gold, every place on the map can be visited and is painted, and every neighbor has a picture.
   const b = await phone(full());

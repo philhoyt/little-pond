@@ -119,7 +119,7 @@ Two new badges, each with a coin prize: every neighbor at level 5, and every nei
 ### Art
 
 - [x] Draw the beaver, gull and arctic fox and a sitting otter in `public/index.html`, and move the following heron to the right bank. Add a page test step that visits every place with every visitor moved in and sees no error, since `test/files.test.js` only reads the fish table. Send a rendered sheet to look at
-- [ ] Add six hats and six collar colors in `public/index.html`, locked until earned in all four places collars are set, with a page test step that a locked one cannot be chosen, a new cat never gets one, and an unlocked one can be chosen. Send a rendered sheet to look at
+- [x] Add six hats and six collar colors in `public/index.html`, locked until earned in all four places collars are set, with a page test step that a locked one cannot be chosen, a new cat never gets one, and an unlocked one can be chosen. Send a rendered sheet to look at
 
 ### Page
 
