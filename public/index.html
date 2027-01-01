@@ -1041,7 +1041,12 @@ function mapPic(W, H) {
   PLACE.forEach(([u, v]) => { const cx = X(u), cy = Y(v); for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { const d = Math.hypot(i, j); if (d < 3.6) s.set(cx + i, cy + j, d > 2.5 ? '#2a1630' : d > 1.4 ? '#fff6e6' : '#df4f3a'); } });
   const c = s.done(); made.set(key, c); return c;
 }
-function go(i) { S.spot = i; reel(); st = 'idle'; shoal = []; keep(); hud(); shut(); }
+// Going somewhere else starts relaxing over at the new place. A fish already on the line is counted where it was caught.
+function go(i) {
+  const c = auto && (auto.s === 'bite' || auto.s === 'lift') && !auto.c.free ? auto.c : null, from = S.spot;
+  auto = null; S.spot = i; reel(); st = 'idle'; shoal = []; keep(); hud(); shut();
+  if (c) { if (c.up) levelUp(c.up); tell(E.note(S, { k: 'catch', id: c.id, size: c.size, spot: from, relax: true }, daily(), R)); }
+}
 function map() {
   const lv = E.level(S.xp).l;
   card(`<h2>Map</h2><div id="map"><canvas></canvas>${E.SPOTS.map((s, i) => `<button class="pin ${i === S.spot ? 'pri' : lv < s.need ? 'shut' : 'sec'}" data-s="${i}">${s.name}${lv < s.need ? `<small>level ${s.need}</small>` : i === S.spot ? '<small>you are here</small>' : ''}</button>`).join('')}</div><p id="mapSay">Tap a place to go there.</p><button class="sec" id="shut">Back to the water</button>`, { shut });

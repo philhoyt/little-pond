@@ -72,6 +72,16 @@ const full = () => { const s = E.fresh(); s.xp = 5e6; s.coins = 1234; s.told = t
   }
   assert.deepStrictEqual(b.errors, []);
 
+  // Relaxing, then going somewhere else at every point of a catch: the pond keeps moving and the next fish still comes.
+  await b.page.click('#relax'); assert.strictEqual(await b.page.locator('#relax').innerText(), 'Stop');
+  const reach = at => b.page.waitForFunction(s => { const a = __pond.auto; if (a && a.s === 'wait') __pond.soon(); return !!a && a.s === s; }, at, { polling: 'raf', timeout: 20000 });
+  for (const [i, at] of ['cast', 'wait', 'bite', 'lift', 'hold', 'drop'].entries()) {
+    await reach(at); await b.page.click('#spot'); await b.page.click(`#card .pin[data-s="${i % 2 ? 0 : 1}"]`); await b.page.waitForSelector('#veil', { state: 'hidden' });
+    await b.page.waitForTimeout(300); assert.deepStrictEqual(b.errors.slice(0, 1), [], 'the game broke after travelling during ' + at);
+  }
+  const had = JSON.parse(await saved(b.page)).creel.length; await reach('hold'); await b.page.waitForFunction(([k, n]) => JSON.parse(localStorage.getItem(k)).creel.length > n, [KEY, had]);
+  await b.page.click('#relax'); assert.strictEqual(await b.page.locator('#relax').innerText(), 'Relax'); assert.deepStrictEqual(b.errors, []);
+
   // Back up on one phone, load on another: the whole game moves across.
   await b.page.click('#menuBtn'); await b.page.click('#a4'); const code = await b.page.locator('#out').inputValue(); assert(code.startsWith('LP1:')); const before = JSON.parse(await saved(b.page));
   const c = await phone();
