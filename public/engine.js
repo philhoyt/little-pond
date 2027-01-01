@@ -185,7 +185,7 @@
     ['req1', 'Good neighbor', 'Finish 15 requests', 15, s => s.tally.req, coins(4000)], ['req2', 'Pillar of the pond', 'Finish 100 requests', 100, s => s.tally.req, coins(40000)],
     ['set', 'Perfect week', 'Finish all three requests on 7 days', 7, s => s.tally.sets, coins(10000)],
     ['lv1', 'Seasoned', 'Reach level 25', 25, s => level(s.xp).l, coins(2500)], ['lv2', 'Master angler', 'Reach level ' + MAX, MAX, s => level(s.xp).l, coins(50000)],
-    ['pals', 'Good company', 'Meet all three visitors', 3, s => Object.keys(s.pals).length, coins(25000)],
+    ['pals', 'Good company', 'Get all three followers', 3, s => Object.keys(s.pals).length, coins(25000)],
     ['bond1', 'Welcome wagon', 'Reach friendship 5 with every neighbor', NEIGHBORS.length, s => friends(s, 5), coins(15000)], ['bond2', 'Best friends', 'Reach friendship ' + BEST + ' with every neighbor', NEIGHBORS.length, s => friends(s, BEST), coins(100000)]
   ].map(([id, name, what, goal, have, prize]) => ({ id, name, what, goal, have, prize }));
   const HATS = { captain: 'Captain cap', flowers: 'Flower crown', crown: 'Crown', fishhat: 'Fish hat', reed: 'Reed hat', plaid: 'Plaid cap', shell: 'Shell hat', feather: 'Feather cap', sailor: 'Sailor hat', fur: 'Fur hat' };
@@ -227,7 +227,7 @@
   // e: { k: 'catch', id, size, spot, hand, jump, fight, gold, relax } or { k: 'feed' } or { k: 'pet' } or { k: 'look' }.
   function note(s, e, day, rnd) {
     const T = s.tally, news = [], lv = level(s.xp).l;
-    if (e.k === 'catch') { for (const k of ['hand', 'jump', 'fight', 'gold']) if (e[k]) T[k]++; for (const p of PALS) if (!s.pals[p.id] && p.on(e) && rnd() < p.odds) { s.pals[p.id] = 1; news.push({ k: 'pal', id: p.id, text: (/^[aeiou]/.test(p.name) ? 'An ' : 'A ') + p.name + ' has moved in!' }); } }
+    if (e.k === 'catch') { for (const k of ['hand', 'jump', 'fight', 'gold']) if (e[k]) T[k]++; for (const p of PALS) if (!s.pals[p.id] && p.on(e) && rnd() < p.odds) { s.pals[p.id] = 1; news.push({ k: 'pal', id: p.id, text: 'The ' + p.name + ' follows you everywhere now!' }); } }
     if (e.k === 'feed' || e.k === 'pet') T[e.k]++;
     const B = s.board;
     if (B && B.day === day && !B.set) {

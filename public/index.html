@@ -72,7 +72,7 @@ h3{margin:4px 0 -4px;font-size:23px;text-align:left}
 .list{display:grid;gap:8px}
 textarea{font:15px/1.2 monospace;width:100%;height:92px;border:3px solid var(--ink);border-radius:0;background:var(--paper);color:var(--ink);padding:6px;user-select:text;-webkit-user-select:text;resize:none}
 #map{position:relative;margin:auto;outline:3px solid var(--ink)}#map canvas{width:100%}
-.pin{position:absolute;transform:translate(-50%,0);min-height:0;padding:2px 7px 5px;font-size:17px;line-height:1.05;white-space:nowrap}.pin small{display:block;font-size:14px}
+.pin{position:absolute;transform:translate(-50%,0);min-height:0;padding:2px 7px 5px;font-size:17px;line-height:1.05;white-space:nowrap}.pin small{display:block;font-size:14px}.pin.ready::after{content:"";position:absolute;top:-7px;right:-5px;width:10px;height:10px;background:#ffce4a;box-shadow:0 0 0 3px var(--ink)}
 .pin.shut{background:#cfc6b8;color:#5a4a50;box-shadow:inset 0 -4px 0 #a89c8c,0 -3px 0 var(--ink),0 3px 0 var(--ink),-3px 0 0 var(--ink),3px 0 0 var(--ink)}
 #spot{cursor:pointer}
 .by{font-size:16px}.by a{color:inherit}
@@ -915,11 +915,14 @@ const fox = f => lumpy('fox' + f, 24, 26, (lump, px) => {
   for (const [x, n] of [[11, 2], [16, 2]]) { px(x, 3 + f, D[0], n); px(x, 2 + f, D[0]); px(x + (x < 14 ? 0 : 1), 1 + f, D[0]); px(x + (x < 14 ? 1 : 0), 3 + f, '#e8a0a8'); }
   px(15, 6 + f, '#1c1020'); px(19, 8 + f, '#1c1020'); px(10, 20, D[0], 3); px(14, 20, D[0], 3); px(13, 12, D[1], 3);
 });
-const HOME = { heron, beaver, otter: otterHome, king: kingHome, gull, fox };
+const HOME = { heron, beaver, otter: otterHome, king: kingHome, gull, fox }; var marked = false;
 const perch = () => [19, l.dock - 1], onPal = (x, y) => Math.abs(x - perch()[0]) < 16 && y > l.dock - 36 && y < l.dock + 3; // Where the neighbor's feet are, in the reeds left of the dock.
 function pals(t) {
   let P = S.pals; const { W, sea, mid, dock } = l, G = HUE[phase()].glit, home = E.NEIGHBORS[S.spot].id, peck = !calm && Math.floor(t / 1000) % 19 === 0 ? 1 : 0;
-  { const c = HOME[home](peck), [x, y] = perch(); p.drawImage(c, x - (c.width >> 1), y - c.height); if (home === 'heron') for (const q of [14, 18]) if (calm || Math.floor(t / 500 + q) % 3) dot(q - 2, dock - 3, G[1], 5); }
+  { const c = HOME[home](peck), [x, y] = perch(); p.drawImage(c, x - (c.width >> 1), y - c.height); marked = !!E.ready(S, home);
+    // A little note over its head when something in the creel is what it asked for.
+    if (marked) { const a = x - 3, b = y - c.height - 11 - (calm ? 0 : Math.round(Math.sin(t / 320))); dot(a, b + 1, PAL.k, 7, 7); dot(a + 1, b, PAL.k, 5, 9); dot(a + 1, b + 1, '#fff6e6', 5, 7); dot(a + 3, b + 2, '#e0483e', 1, 3); dot(a + 3, b + 6, '#e0483e'); dot(a + 3, b + 9, PAL.k); }
+    if (home === 'heron') for (const q of [14, 18]) if (calm || Math.floor(t / 500 + q) % 3) dot(q - 2, dock - 3, G[1], 5); }
   // The three who follow you stay out of the neighbor's seat, and are not drawn twice at their own home.
   if (home === 'heron') P = Object.assign({}, P, { heron: 0 }); if (home === 'king') P = Object.assign({}, P, { king: 0 }); if (home === 'otter') P = Object.assign({}, P, { otter: 0 });
   if (P.heron) { const c = heron(peck), x = W - 9; p.save(); p.translate(x, 0); p.scale(-1, 1); p.drawImage(c, 0, dock - 31); p.restore(); for (const q of [14, 18]) if (calm || Math.floor(t / 500 + q) % 3) dot(x - q - 3, dock - 3, G[1], 5); }
@@ -1059,7 +1062,9 @@ function goals() {
   B.seen = true; mark(); keep();
   card(`<h2>Goals</h2><h3>Today's requests</h3><div class="list">${B.list.map(q => `<div class="item${q.done ? ' done' : ''}"><div>${E.ask(q)}<small>+${q.coins.toLocaleString()} coins and some xp</small>${meter(q.have, q.n)}</div><span>${q.done ? 'Done' : q.have + '/' + q.n}</span></div>`).join('')}</div>
   <p>${B.set ? 'All three done. Three new ones come tomorrow.' : 'Finish all three for 10 lucky minutes, when golden fish come three times as often. New requests every day.'}</p>
-  <h3>Visitors, ${met} of ${E.PALS.length}</h3><div class="list">${E.PALS.map(v => `<div class="item${S.pals[v.id] ? ' done' : ''}"><div>${S.pals[v.id] ? 'The ' + v.name : 'Someone shy'}<small>${S.pals[v.id] ? 'Has moved in for good.' : v.how + '. It is down to luck.'}</small></div><span>${S.pals[v.id] ? 'Here' : '?'}</span></div>`).join('')}</div>
+  <h3>Neighbors</h3><div class="list" id="hood">${E.NEIGHBORS.map(nb => { const h = S.hood[nb.id], at = E.SPOTS[nb.spot]; if (!h) return `<div class="item"><div>Someone at ${at.name}<small>You will meet at level ${at.need}.</small></div><span>?</span></div>`;
+    const v = E.bond(h.pts), r = E.ready(S, nb.id), best = v.l === E.BEST; return `<div class="item${best ? ' done' : ''}"><div>The ${nb.name}, ${at.name}<small>${r ? 'Wants a fish that is in your creel.' : best ? 'Best friends.' : 'Friendship ' + v.l + ' of ' + E.BEST + '.'}</small>${meter(v.into, v.of)}</div><span>${r ? 'Ready' : best ? 'Best' : v.l + '/' + E.BEST}</span></div>`; }).join('')}</div>
+  <h3>Followers, ${met} of ${E.PALS.length}</h3><div class="list">${E.PALS.map(v => `<div class="item${S.pals[v.id] ? ' done' : ''}"><div>The ${v.name}<small>${S.pals[v.id] ? 'Follows you to every place.' : v.how + ', and then follows you everywhere. It is down to luck.'}</small></div><span>${S.pals[v.id] ? 'Here' : '?'}</span></div>`).join('')}</div>
   <h3>Badges, ${won} of ${all.length}</h3><div class="list">${all.sort((a, b) => a.done - b.done).map(b => `<div class="item${b.done ? ' done' : ''}"><div>${b.name}<small>${b.what}. Prize: ${b.prize}</small>${b.done ? '' : meter(b.have, b.goal)}</div><span>${b.done ? 'Done' : b.have.toLocaleString() + '/' + b.goal.toLocaleString()}</span></div>`).join('')}</div><button class="sec" id="shut">Back to the water</button>`, { shut });
 }
 // Progress as a block of text, to keep safe or carry to another phone.
@@ -1118,7 +1123,7 @@ function go(i) {
 }
 function map() {
   const lv = E.level(S.xp).l;
-  card(`<h2>Map</h2><div id="map"><canvas></canvas>${E.SPOTS.map((s, i) => `<button class="pin ${i === S.spot ? 'pri' : lv < s.need ? 'shut' : 'sec'}" data-s="${i}">${s.name}${lv < s.need ? `<small>level ${s.need}</small>` : i === S.spot ? '<small>you are here</small>' : ''}</button>`).join('')}</div><p id="mapSay">Tap a place to go there.</p><button class="sec" id="shut">Back to the water</button>`, { shut });
+  card(`<h2>Map</h2><div id="map"><canvas></canvas>${E.SPOTS.map((s, i) => `<button class="pin ${i === S.spot ? 'pri' : lv < s.need ? 'shut' : 'sec'}${E.ready(S, E.NEIGHBORS[i].id) ? ' ready' : ''}" data-s="${i}">${s.name}${lv < s.need ? `<small>level ${s.need}</small>` : i === S.spot ? '<small>you are here</small>' : ''}</button>`).join('')}</div><p id="mapSay">${E.NEIGHBORS.some(n => E.ready(S, n.id)) ? 'A yellow mark means the neighbor there wants a fish you have.' : 'Tap a place to go there.'}</p><button class="sec" id="shut">Back to the water</button>`, { shut });
   const box = $('map'), w = Math.max(100, Math.floor(box.clientWidth / 2)), h = Math.round(w * 1.2), c = box.firstChild; box.style.width = w * 2 + 'px'; c.width = w; c.height = h; c.getContext('2d').drawImage(mapPic(w, h), 0, 0);
   box.querySelectorAll('.pin').forEach(e => { const i = +e.dataset.s, [u, v] = PLACE[i]; e.style.left = clamp(Math.round(u * w) * 2, 52, w * 2 - 52) + 'px'; e.style.top = Math.round(v * h) * 2 + 10 + 'px'; e.onclick = () => { if (lv < E.SPOTS[i].need) $('mapSay').textContent = E.SPOTS[i].name + ' opens at level ' + E.SPOTS[i].need + '. You are level ' + lv + '.'; else if (i === S.spot) shut(); else go(i); }; });
 }
@@ -1156,10 +1161,12 @@ E.calls(S, Date.now()); hud(); back(); mark();
 }
 if (!S.told) { S.told = true; say('Tap the water near a shadow to cast. When the bobber goes under, tap again.', 9000); }
 else if (!S.dressTip && $('veil').hidden) { S.dressTip = true; keep(); say('New: tap the angler to change clothes. Find more cats in the menu.', 6500); }
+// Said once, to someone who already plays, after any other news.
+else if (!S.hoodTip && $('veil').hidden) { S.hoodTip = true; tell([{ k: 'hint', text: 'Neighbors have moved in. Tap the ' + E.NEIGHBORS[0].name + ' at ' + E.SPOTS[0].name + '.' }]); }
 for (const [n, id] of [['relax', 'relax'], ['creel', 'creel'], ['shop', 'shop'], ['book', 'bookBtn'], ['goals', 'goalsBtn']]) $(id).prepend(sprite('i_' + n, ART['i_' + n], true));
 document.documentElement.style.setProperty('--star', 'url(' + sprite('star', ART.star, true).toDataURL() + ')');
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-window.__pond = { lose() { for (const c of kept()) c.width = c.width; }, blank, redraw, get S() { return S; }, get st() { return st; }, get shoal() { return shoal; }, get mine() { return mine; }, get l() { return l; }, get b() { return b; }, set hold(v) { hold = v; }, set phase(v) { force = v; shoal = []; }, get auto() { return auto; }, home: (id, f) => HOME[id](f || 0), get seat() { const [x, y] = perch(); return { x: x * l.k, y: (y - 12) * l.k }; }, soon() { if (auto) auto.end = Math.min(auto.end, now() + 2300); }, jump() { leapNext = 0; }, get leap() { return leap && { x: leapAt(now())[0], y: leapAt(now())[1] }; }, get cat() { const c = live(0); return { mood: c.mood.k, whim: whim.k, hearts: hearts.length, treat: !!c.treat, meows: lastMeow, all: sitting().map(c => c.mood.k) }; }, wardrobe, cattery, neighbor, hud, goals, book, shop, menu, map, backup, tell, get inbox() { return inbox.length; }, set whim(k) { whim = { k, t: now(), next: 0 }; }, set mood(k) { sitting().forEach(c => { c.mood = { k, f: 1, t: now(), next: now() + 9000 }; }); }, pic, sprite, CLIP };
+window.__pond = { lose() { for (const c of kept()) c.width = c.width; }, blank, redraw, get S() { return S; }, get st() { return st; }, get shoal() { return shoal; }, get mine() { return mine; }, get l() { return l; }, get b() { return b; }, set hold(v) { hold = v; }, set phase(v) { force = v; shoal = []; }, get auto() { return auto; }, home: (id, f) => HOME[id](f || 0), get marked() { return marked; }, get seat() { const [x, y] = perch(); return { x: x * l.k, y: (y - 12) * l.k }; }, soon() { if (auto) auto.end = Math.min(auto.end, now() + 2300); }, jump() { leapNext = 0; }, get leap() { return leap && { x: leapAt(now())[0], y: leapAt(now())[1] }; }, get cat() { const c = live(0); return { mood: c.mood.k, whim: whim.k, hearts: hearts.length, treat: !!c.treat, meows: lastMeow, all: sitting().map(c => c.mood.k) }; }, wardrobe, cattery, neighbor, hud, goals, book, shop, menu, map, backup, tell, get inbox() { return inbox.length; }, set whim(k) { whim = { k, t: now(), next: 0 }; }, set mood(k) { sitting().forEach(c => { c.mood = { k, f: 1, t: now(), next: now() + 9000 }; }); }, pic, sprite, CLIP };
 }
 </script>
 </body>

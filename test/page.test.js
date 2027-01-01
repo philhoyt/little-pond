@@ -79,6 +79,9 @@ const full = () => { const s = E.fresh(); s.xp = 5e6; s.coins = 1234; s.told = t
   // Feeding a cat from the pail and selling the creel both leave the fish the heron is waiting for.
   const pail = await nbr.page.evaluate(() => [__pond.l.pail[0] * __pond.l.k, __pond.l.pail[1] * __pond.l.k]), cvBox = await nbr.page.locator('#cv').boundingBox(); await nbr.page.mouse.click(cvBox.x + pail[0], cvBox.y + pail[1]);
   await nbr.page.waitForFunction(([k, n]) => JSON.parse(localStorage.getItem(k)).creel.length === n, [KEY, want.n + 1]); assert.strictEqual((await game()).creel.filter(c => c[0] === want.id).length, want.n);
+  // A mark over the heron, on the map pin and in Goals says it wants something from the creel.
+  assert.strictEqual(await nbr.page.evaluate(() => __pond.marked), true); await nbr.page.click('#spot'); assert.strictEqual(await nbr.page.locator('#card .pin.ready').count(), 1); assert.strictEqual(await nbr.page.locator('#card .pin.ready').getAttribute('data-s'), '0'); await shut(nbr.page);
+  await nbr.page.click('#goalsBtn'); assert.strictEqual(await nbr.page.locator('#hood .item').count(), 6); assert(/The heron, Lily Pond\s*Wants a fish that is in your creel/.test(await nbr.page.locator('#hood').innerText())); assert(/Someone at Cedar Lake/.test(await nbr.page.locator('#hood').innerText())); await shut(nbr.page);
   await nbr.page.click('#creel'); assert(/waiting for/.test(await cardText(nbr.page))); assert.strictEqual(await nbr.page.locator('#sell').innerText(), 'Sell the rest'); await nbr.page.click('#sell');
   let g = await game(); assert.strictEqual(g.creel.length, want.n); assert(g.creel.every(c => c[0] === want.id)); const purse = g.coins; assert(purse > 0);
   await nbr.page.mouse.click(...await at()); assert.strictEqual(await nbr.page.locator('#card h2').innerText(), 'The heron'); assert(/Friendship 1 of 15/.test(await cardText(nbr.page)));
@@ -86,6 +89,7 @@ const full = () => { const s = E.fresh(); s.xp = 5e6; s.coins = 1234; s.told = t
   for (let i = 0; i < want.n; i++) await nbr.page.click('#card [data-g="0"]');
   g = await game(); assert.strictEqual(g.creel.length, 0); assert.strictEqual(g.coins, purse + want.coins); assert.strictEqual(g.hood.heron.pts, want.pts); assert(g.hood.heron.asks[0].due > Date.now());
   assert(/delighted/.test(await cardText(nbr.page))); assert(/Back in (3 h|2 h 59 min)/.test(await cardText(nbr.page))); assert.strictEqual(await nbr.page.locator('#card [data-g]').count(), 1); await shut(nbr.page);
+  assert.strictEqual(await nbr.page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(__pond.marked))))), false, 'the mark stayed after the fish was given'); await nbr.page.click('#spot'); assert.strictEqual(await nbr.page.locator('#card .pin.ready').count(), 0); await shut(nbr.page);
   // The neighbor can be visited while relaxing, which is when the creel fills.
   await nbr.page.click('#relax'); await nbr.page.mouse.click(...await at()); assert.strictEqual(await nbr.page.locator('#card h2').innerText(), 'The heron'); await shut(nbr.page); await nbr.page.click('#relax');
   assert.deepStrictEqual(nbr.errors, []); await nbr.ctx.close();
@@ -127,6 +131,12 @@ const full = () => { const s = E.fresh(); s.xp = 5e6; s.coins = 1234; s.told = t
   const d = await phone(JSON.stringify(small));
   await d.page.waitForSelector('#veil:not([hidden])'); assert((await cardText(d.page)).includes(E.FISH.length + ' in all')); await shut(d.page);
   await d.page.click('#bookBtn'); assert((await cardText(d.page)).includes('2 of ' + E.FISH.length + ' found')); assert.deepStrictEqual(d.errors, []);
+
+  // Someone who already plays is told about neighbors once. A brand-new player is not, yet.
+  const told = Object.assign(E.fresh(), { told: true, big: true, dressTip: true }), t1 = await phone(JSON.stringify(told));
+  await t1.page.waitForFunction(() => /Neighbors have moved in. Tap the heron at Lily Pond/.test(document.getElementById('say').textContent)); assert.strictEqual(JSON.parse(await saved(t1.page)).hoodTip, true);
+  await t1.page.reload(); await drawn(t1.page); await t1.page.waitForTimeout(600); assert(!/Neighbors have moved in/.test(await t1.page.locator('#say').textContent())); assert.deepStrictEqual(t1.errors, []); await t1.ctx.close();
+  assert(!/Neighbors/.test(await a.page.locator('#say').textContent()));
 
   // A save that cannot be read starts a new game and is set aside, not lost.
   const e = await phone('{broken');

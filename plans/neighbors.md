@@ -124,7 +124,7 @@ Two new badges, each with a coin prize: every neighbor at level 5, and every nei
 ### Page
 
 - [x] Seat each neighbor at its place, open its card on a tap, and wire Give and the rest timer in `public/index.html`. Add a step to `test/page.test.js`: tap the neighbor, give a creel fish, see the creel shrink, the points rise and the rest time show; with nothing fitting, Give is disabled; the same tap works while relaxing; a tap on the pail still feeds a cat
-- [ ] Add the mark on the neighbor and on map pins, the Neighbors section in Goals, and the one-time hint, with page test steps for each
+- [x] Add the mark on the neighbor and on map pins, the Neighbors section in Goals, and the one-time hint, with page test steps for each
 - [ ] Add giving a fresh catch from the catch card in `public/index.html`, with a page test step that makes the next bite fit an ask, lands it, taps the neighbor, and checks the coins were taken back
 - [ ] Update `README.md`: what neighbors are, in two sentences
 
