@@ -488,6 +488,8 @@ function hook() {
 }
 function won() {
   const c = mine.c, fought = !!b, o = E.land(S, c), f = E.BY[c.id]; shoal = shoal.filter(q => q !== mine); st = 'show'; catchv = { c, o, f, t: now(), x: bob.x, y: bob.y, big: o.first || f.r > 1 || !!c.gold || o.star }; bob = null; mine = null; b = null;
+  // If the neighbor here asked for a fish like this, the card waits so it can be handed over.
+  { const nb = E.NEIGHBORS[S.spot], h = S.hood[nb.id], slot = h ? h.asks.findIndex(q => E.suits(q, c, nb)) : -1; if (slot >= 0) { catchv.give = slot; catchv.big = true; } }
   play('splash', .25); chime(f.r > 1 || c.gold ? [523, 659, 784, 1047, 1319] : o.first || o.star ? [523, 659, 784] : [587, 784]); catUp = now() + 1400; until = now() + (catchv.big ? 60000 : 1700); keep(); hud(); if (o.up) levelUp(o.up);
   tell(E.note(S, { k: 'catch', id: c.id, size: c.size, spot: S.spot, hand: true, fight: fought, gold: c.gold }, daily(), R));
 }
@@ -503,6 +505,11 @@ function levelUp(n) { const s = E.SPOTS.find(s => s.need === n); setTimeout(() =
 function press(x, y) {
   wake(); if (!l) return;
   if (st !== 'fight' && st !== 'bite' && (st !== 'show' || now() - catchv.t > 350)) {
+    // A fresh catch the neighbor asked for: tap the neighbor to hand it over. The coins the catch paid go back, as they do when a cat gets it.
+    if (st === 'show' && catchv.give !== undefined && onPal(x, y)) {
+      const { c, o } = catchv, nb = E.NEIGHBORS[S.spot], news = E.give(S, nb.id, catchv.give, Date.now(), c); if (!news) return;
+      S.coins = Math.max(0, S.coins - o.coins); st = 'idle'; floats = [{ s: 'A gift for the ' + nb.name, t: now() }]; play('drop', .15); keep(); hud(); return tell(news.length ? news : [{ k: 'ask', text: 'Thank you! The ' + nb.name + ' would like more of those.' }]);
+    }
     const i = catAt(x, y);
     if (i >= 0) {
       if (st !== 'show') return petCat(i); if (hungry(i) < 0) return; const { c, o } = catchv; S.coins = Math.max(0, S.coins - o.coins); st = 'idle'; feed(i, c.id, l.W / 2, l.H * .36); keep(); return hud();
@@ -847,7 +854,7 @@ function words(t) {
   if (S.lucky > 0) txt('Lucky ' + Math.floor(S.lucky / 60) + ':' + String(Math.floor(S.lucky % 60)).padStart(2, '0'), 27, l.H - 6, 17, '#ffe08a');
   for (const f of floats) if (t > f.t) { const k = (t - f.t) / 1900; g.globalAlpha = Math.min(1, (1 - k) * 3); txt(f.s, l.W / 2, l.dock - 48 - k * 8, 20, '#fff'); } g.globalAlpha = 1;
   if (st === 'show') floats = []; if (st !== 'show' || !calm && t - catchv.t < 300) return; const { c, o, f, big } = catchv, X = l.W / 2, Y = l.H * .36, tag = c.gold ? 'Golden fish!' : o.first ? 'New fish!' : o.star ? 'New star!' : o.record ? 'New record!' : '', name = (c.gold ? 'Golden ' : '') + f.name, sts = o.stars + (o.stars > 1 ? ' stars' : ' star');
-  if (big) { if (tag) txt(tag, X, Y - 38, 26, '#ffce4a'); txt(name, X, Y + 38, name.length > 24 ? 21 : name.length > 16 ? 25 : 31, '#fff'); txt(E.RARE[f.r] + ', ' + c.size + ' in, ' + sts, X, Y + 50, 20, '#fff6e6'); txt('+' + o.coins + ' coins  +' + o.xp + ' xp', X, Y + 60.5, 19, '#ffe08a'); txt('Tap to go on,', X, Y + 74, 17, '#cfeef5'); txt(S.cats.length > 1 ? 'or tap a cat to share it' : 'or tap ' + S.cats[0].name + ' to share it', X, Y + 82, 17, '#cfeef5'); }
+  if (big) { if (tag) txt(tag, X, Y - 38, 26, '#ffce4a'); txt(name, X, Y + 38, name.length > 24 ? 21 : name.length > 16 ? 25 : 31, '#fff'); txt(E.RARE[f.r] + ', ' + c.size + ' in, ' + sts, X, Y + 50, 20, '#fff6e6'); txt('+' + o.coins + ' coins  +' + o.xp + ' xp', X, Y + 60.5, 19, '#ffe08a'); txt('Tap to go on,', X, Y + 74, 17, '#cfeef5'); txt(S.cats.length > 1 ? 'or tap a cat to share it' : 'or tap ' + S.cats[0].name + ' to share it', X, Y + 82, 17, '#cfeef5'); if (catchv.give !== undefined) txt('The ' + E.NEIGHBORS[S.spot].name + ' asked for one. Tap it to give.', X, Y + 92, 17, '#ffe08a'); }
   else { txt(name + ', ' + c.size + ' in', X, Y + 23, name.length > 22 ? 19 : 22, '#fff'); txt((tag ? tag + ' ' : '') + '+' + o.coins + ' coins', X, Y + 33, 18, '#ffe08a'); }
 }
 const LEAP = 1250; let leap = null, leapNext = 6000;
@@ -919,7 +926,7 @@ const HOME = { heron, beaver, otter: otterHome, king: kingHome, gull, fox }; var
 const perch = () => [19, l.dock - 1], onPal = (x, y) => Math.abs(x - perch()[0]) < 16 && y > l.dock - 36 && y < l.dock + 3; // Where the neighbor's feet are, in the reeds left of the dock.
 function pals(t) {
   let P = S.pals; const { W, sea, mid, dock } = l, G = HUE[phase()].glit, home = E.NEIGHBORS[S.spot].id, peck = !calm && Math.floor(t / 1000) % 19 === 0 ? 1 : 0;
-  { const c = HOME[home](peck), [x, y] = perch(); p.drawImage(c, x - (c.width >> 1), y - c.height); marked = !!E.ready(S, home);
+  { const c = HOME[home](peck), [x, y] = perch(); p.drawImage(c, x - (c.width >> 1), y - c.height); marked = !!E.ready(S, home) || st === 'show' && catchv.give !== undefined;
     // A little note over its head when something in the creel is what it asked for.
     if (marked) { const a = x - 3, b = y - c.height - 11 - (calm ? 0 : Math.round(Math.sin(t / 320))); dot(a, b + 1, PAL.k, 7, 7); dot(a + 1, b, PAL.k, 5, 9); dot(a + 1, b + 1, '#fff6e6', 5, 7); dot(a + 3, b + 2, '#e0483e', 1, 3); dot(a + 3, b + 6, '#e0483e'); dot(a + 3, b + 9, PAL.k); }
     if (home === 'heron') for (const q of [14, 18]) if (calm || Math.floor(t / 500 + q) % 3) dot(q - 2, dock - 3, G[1], 5); }

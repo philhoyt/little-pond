@@ -7,14 +7,15 @@ const TYPES = { html: 'text/html', js: 'text/javascript', mp3: 'audio/mpeg', png
 // Before the game starts: remember every buzz so the test can feel a bite, and keep rare fish away so no catch needs the catch bar.
 const SETUP = `(() => {
   window.buzzes = []; navigator.vibrate = p => { window.buzzes.push([].concat(p).join()); return true; };
-  let pond; Object.defineProperty(window, 'Pond', { get: () => pond, set(v) { const bite = v.bite; v.bite = (s, ph, rnd) => { let c; do c = bite(s, ph, rnd); while (v.BY[c.id].r > 1); return c; }; pond = v; } });
+  let pond; Object.defineProperty(window, 'Pond', { get: () => pond, set(v) { const bite = v.bite; v.bite = (s, ph, rnd) => { if (window.onlyBite) return { id: window.onlyBite, size: v.BY[window.onlyBite].min }; let c; do c = bite(s, ph, rnd); while (v.BY[c.id].r > 1); return c; }; pond = v; } });
 })()`;
 
 let browser;
-// A phone with its own storage. save is the game it starts with, as text.
-async function phone(save) {
+// A phone with its own storage. save is the game it starts with, as text. only makes every bite that kind of fish.
+async function phone(save, only) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 760 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, serviceWorkers: 'block' }), errors = [];
   await ctx.route('**/*', r => { const u = new URL(r.request().url()), f = path.join(pub, u.pathname === '/' ? 'index.html' : decodeURIComponent(u.pathname)); if (u.origin + '/' !== HOME || !f.startsWith(pub) || !fs.existsSync(f)) return r.fulfill({ status: 404, body: '' }); r.fulfill({ body: fs.readFileSync(f), contentType: TYPES[f.split('.').pop()] || 'application/octet-stream' }); });
+  if (only) await ctx.addInitScript(id => { window.onlyBite = id; }, only);
   await ctx.addInitScript(SETUP);
   if (save !== undefined) await ctx.addInitScript(([k, v]) => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', 1); localStorage.setItem(k, v); } }, [KEY, save]);
   const page = await ctx.newPage(); page.on('pageerror', e => errors.push(String(e))); page.on('console', m => { if (m.type() === 'error' && !/404/.test(m.text())) errors.push(m.text()); });
@@ -30,6 +31,17 @@ const shut = async page => { await page.click('#x'); await page.waitForSelector(
 // A finished game: every fish caught at its biggest, and golden.
 const full = () => { const s = E.fresh(); s.xp = 5e6; s.coins = 1234; s.told = true; s.big = true; s.pals = { heron: 1, king: 1, otter: 1 }; for (const f of E.FISH) s.book[f.id] = { n: 3, best: f.max, gold: 1 }; return JSON.stringify(s); };
 
+// Casts, waits for the bobber to go under and taps again, until a fish is landed. Gives back a way to tap the same water again.
+async function landOne(page) {
+  const box = await page.locator('#cv').boundingBox(), tap = () => page.mouse.click(box.x + box.width * .3, box.y + box.height * .5), count = k => Object.values(JSON.parse(localStorage.getItem(k) || '{}').book || {}).reduce((a, b) => a + b.n, 0), was = await page.evaluate(count, KEY);
+  for (let tries = 0; tries < 3; tries++) {
+    await page.evaluate(() => { window.buzzes.length = 0; }); await tap();
+    await page.waitForFunction(() => window.buzzes.includes('70,40,70'), null, { timeout: 20000, polling: 30 }); await tap();
+    if (await page.waitForFunction(`(${count})(${JSON.stringify(KEY)}) > ${was}`, null, { timeout: 3000 }).then(() => true, () => false)) return tap;
+  }
+  assert.fail('a cast and a tap on the bite did not land a fish');
+}
+
 (async () => {
   browser = await chromium.launch({ channel: 'chrome' });
 
@@ -39,14 +51,7 @@ const full = () => { const s = E.fresh(); s.xp = 5e6; s.coins = 1234; s.told = t
   assert(/Tap the water/.test(await a.page.locator('#say').innerText()), 'the first hint is missing');
 
   // Cast, wait for the bobber to go under, tap again: the fish is in the book and paid for.
-  const box = await a.page.locator('#cv').boundingBox(), tap = () => a.page.mouse.click(box.x + box.width * .3, box.y + box.height * .5);
-  let caught = false;
-  for (let tries = 0; tries < 3 && !caught; tries++) {
-    await a.page.evaluate(() => { window.buzzes.length = 0; }); await tap();
-    await a.page.waitForFunction(() => window.buzzes.includes('70,40,70'), null, { timeout: 20000, polling: 30 }); await tap();
-    caught = await a.page.waitForFunction(k => Object.keys((JSON.parse(localStorage.getItem(k) || '{}').book) || {}).length === 1, KEY, { timeout: 3000 }).then(() => true, () => false);
-  }
-  assert(caught, 'a cast and a tap on the bite did not land a fish');
+  const tap = await landOne(a.page);
   const first = JSON.parse(await saved(a.page)); assert(first.coins > 0 && first.xp > 0);
   assert.notStrictEqual(await a.page.locator('#cn').innerText(), '0');
   await tap(); await a.page.waitForTimeout(500); // Puts the catch away.
@@ -93,6 +98,15 @@ const full = () => { const s = E.fresh(); s.xp = 5e6; s.coins = 1234; s.told = t
   // The neighbor can be visited while relaxing, which is when the creel fills.
   await nbr.page.click('#relax'); await nbr.page.mouse.click(...await at()); assert.strictEqual(await nbr.page.locator('#card h2').innerText(), 'The heron'); await shut(nbr.page); await nbr.page.click('#relax');
   assert.deepStrictEqual(nbr.errors, []); await nbr.ctx.close();
+
+  // A fresh catch the heron asked for can be handed over from the catch card: the card waits, a tap on the heron gives it, and the catch's own coins are not kept too.
+  const fs2 = E.mend(E.fresh()); Object.assign(fs2, { told: true, big: true, dressTip: true, hoodTip: true, xp: 400, book: { perch: { n: 5, best: E.BY.perch.max, gold: 0 } } }); E.calls(fs2, Date.now());
+  fs2.hood.heron.asks = [{ k: 'kind', id: 'perch', n: 1, have: 0, coins: 45, xp: 5, pts: 2 }, { k: 'kind', id: 'bluegill', n: 3, have: 0, coins: 90, xp: 7, pts: 3 }];
+  const fc = await phone(JSON.stringify(fs2), 'perch'); await landOne(fc.page); let got = JSON.parse(await saved(fc.page)); assert.strictEqual(got.book.perch.n, 6); assert(got.coins > 0 && !got.hood.heron.asks[0].due);
+  await fc.page.waitForTimeout(2500); // A perch that is no record would have left the screen by now, were it not wanted.
+  const fb = await fc.page.locator('#cv').boundingBox(), fseat = await fc.page.evaluate(() => __pond.seat); await fc.page.mouse.click(fb.x + fseat.x, fb.y + fseat.y);
+  await fc.page.waitForFunction(k => !!JSON.parse(localStorage.getItem(k)).hood.heron.asks[0].due, KEY); got = JSON.parse(await saved(fc.page)); assert.strictEqual(got.coins, 45, 'the catch was paid for twice'); assert.strictEqual(got.hood.heron.pts, 2); assert.strictEqual(got.book.perch.n, 6);
+  assert.strictEqual(await fc.page.locator('#veil').isHidden(), true, 'the tap opened the card when it should have given the fish'); assert.deepStrictEqual(fc.errors, []); await fc.ctx.close();
 
   // A finished game with every visitor moved in: the book shows every fish in color and gold, every place on the map can be visited and is painted, and every neighbor has a picture.
   const b = await phone(full());
